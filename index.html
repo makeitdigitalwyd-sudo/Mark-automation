@@ -1,0 +1,2367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سُوقُ عُكَاظ — منصة التحكيم وحساب النتائج</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#111815',
+            emeraldDeep: '#12372A',
+            emeraldMid: '#1E513F',
+            emeraldSoft: '#EBF3EF',
+            parchment: '#FAF6EE',
+            parchmentDeep: '#F2E9D8',
+            espresso: '#231A14',
+            gold: '#B88928',
+            goldBright: '#D4A843',
+            goldSoft: '#FDF6E3',
+            inkMuted: '#645A52'
+          },
+          fontFamily: {
+            poetry: ['Amiri', 'serif'],
+            ui: ['Cairo', 'Inter', 'sans-serif'],
+            num: ['Inter', 'Cairo', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+      background-color: #FAF6EE;
+      background-image:
+        radial-gradient(rgba(184, 137, 40, 0.08) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(250,246,238,0.96), rgba(242,233,216,0.55));
+      background-size: 24px 24px, 100% 100%;
+      color: #231A14;
+      -webkit-font-smoothing: antialiased;
+    }
+    html[dir="ltr"] body {
+      font-family: 'Inter', 'Cairo', sans-serif;
+    }
+    .font-poetry {
+      font-family: 'Amiri', serif;
+    }
+    .font-num {
+      font-family: 'Inter', 'Cairo', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    .arabesque-header {
+      background: linear-gradient(135deg, #0E2B20 0%, #154232 55%, #1A4E3C 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .arabesque-header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0.09;
+      background-image:
+        repeating-linear-gradient(45deg, #D4A843 0, #D4A843 1px, transparent 1px, transparent 18px),
+        repeating-linear-gradient(-45deg, #D4A843 0, #D4A843 1px, transparent 1px, transparent 18px);
+      pointer-events: none;
+    }
+    .gold-divider {
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #D4A843 20%, #B88928 50%, #D4A843 80%, transparent);
+    }
+    .card-manuscript {
+      background: #FFFDFA;
+      border: 1px solid rgba(184, 137, 40, 0.22);
+      box-shadow: 0 8px 24px -12px rgba(18, 55, 42, 0.14), 0 1px 2px rgba(35, 26, 20, 0.04);
+    }
+    input[type="range"].score-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #E8DFCE, #D4A843);
+      outline: none;
+    }
+    input[type="range"].score-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #12372A;
+      border: 3px solid #D4A843;
+      box-shadow: 0 2px 8px rgba(18, 55, 42, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].score-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+    input[type="range"].score-slider::-moz-range-thumb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #12372A;
+      border: 3px solid #D4A843;
+      box-shadow: 0 2px 8px rgba(18, 55, 42, 0.35);
+      cursor: pointer;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: rgba(184, 137, 40, 0.38);
+      border-radius: 999px;
+    }
+    .podium-shine {
+      position: relative;
+      overflow: hidden;
+    }
+    .podium-shine::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 40%;
+      height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+      transform: rotate(25deg);
+      animation: sheen 4.5s infinite ease-in-out;
+      pointer-events: none;
+    }
+    @keyframes sheen {
+      0%, 75%, 100% { left: -60%; }
+      35% { left: 130%; }
+    }
+    .toast-enter {
+      animation: toastIn 0.25s ease-out;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .winner-mystery {
+      filter: blur(10px);
+      user-select: none;
+      transition: filter 0.6s ease;
+    }
+    .winner-revealed {
+      filter: blur(0);
+      transition: filter 0.6s ease;
+    }
+    #printArea { display: none; }
+    @page { size: A4 landscape; margin: 9mm 10mm 11mm 10mm; }
+    @media print {
+      html, body { background: #fff !important; background-image: none !important; margin: 0 !important; padding: 0 !important; }
+      body > header, body > div:not(#printArea), body > main, body > footer, .no-print { display: none !important; }
+      #printArea { display: block !important; width: 100% !important; color: #1F1915 !important; font-family: 'Cairo', 'Inter', sans-serif !important; }
+      #printArea table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+      #printArea th, #printArea td { border: 0.75pt solid #CBBFA7; padding: 4px 3px; text-align: center; vertical-align: middle; font-size: 9pt; }
+      #printArea th { background: #12372A !important; color: #FFFFFF !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-weight: 700; }
+      #printArea tr.subhead th { background: #1D4D3B !important; color: #FDF6E3 !important; font-size: 8pt; }
+      #printArea tr:nth-child(even) td { background: #FAF7F1 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #printArea .p-break { page-break-before: always; break-before: page; }
+      #printArea .p-header { border-bottom: 2.5pt solid #12372A; padding-bottom: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+      #printArea .p-sig { margin-top: 10px; padding-top: 8px; border-top: 1pt solid #CBBFA7; display: flex; justify-content: space-between; align-items: center; font-size: 9pt; }
+      #printArea .p-line { display: inline-block; min-width: 115px; border-bottom: 1pt solid #475569; height: 14px; }
+      #printArea .p-podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+      #printArea .p-card { border: 1.5pt solid #B88928; border-radius: 8px; padding: 10px; text-align: center; background: #FFFDF7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP LUXURY HEADER -->
+  <header class="arabesque-header text-white no-print shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 relative z-10">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#E2BF68] to-[#9E721D] p-[2px] shadow-md shrink-0">
+            <div class="w-full h-full rounded-[14px] bg-[#0F2F23] flex items-center justify-center">
+              <svg class="w-7 h-7 text-[#E2BF68]" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <path d="M32 6L38.5 18.5L52 16L45.5 28.5L56 36L43 40L44 54L32 46.5L20 54L21 40L8 36L18.5 28.5L12 16L25.5 18.5L32 6Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+                <text x="32" y="38" text-anchor="middle" fill="currentColor" font-family="Amiri, serif" font-size="22" font-weight="700">ع</text>
+              </svg>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 id="hdrTitle" class="font-poetry text-2xl sm:text-3xl font-bold tracking-wide text-[#F7E7B8] leading-tight">سُوقُ عُكَاظ</h1>
+              <span id="demoBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40">بيانات تجريبية</span>
+            </div>
+            <p id="hdrSubtitle" class="text-xs sm:text-sm text-emerald-100/85">مهرجان الشعر والإبداع — قسم اللغة العربية وآدابها، جامعة دار الهدى الإسلامية</p>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+            <span id="saveStatusLabel">محفوظ تلقائياً</span>
+          </div>
+          <button id="btnDemoToggle" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#D4A843]/20 hover:bg-[#D4A843]/35 text-[#F9E8B2] border border-[#D4A843]/40 transition">
+            تجربة سريعة
+          </button>
+          <button id="btnOpenPdfModal" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition flex items-center gap-1.5">
+            <span>🖨️</span><span data-i18n="btnPdfExport">PDF</span>
+          </button>
+          <button id="btnSoundToggle" type="button" title="الصوت" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 transition text-white">
+            <svg id="iconSoundOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
+            <svg id="iconSoundOff" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/></svg>
+          </button>
+          <button id="btnLangToggle" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/15 transition font-num">
+            EN
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Bar -->
+      <nav class="mt-4 pt-3 border-t border-white/15 flex items-center gap-1.5 overflow-x-auto scrollbar-thin pb-0.5" aria-label="Main navigation">
+        <button data-tab="scoring" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>✍️</span><span data-i18n="tabScoring">التقييم السريع</span>
+        </button>
+        <button data-tab="matrix" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>📊</span><span data-i18n="tabMatrix">مصفوفة الدرجات</span>
+        </button>
+        <button data-tab="debate" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>⚔️</span><span data-i18n="tabDebate">المناظرة الهجائية</span>
+        </button>
+        <button data-tab="leaderboard" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>🏆</span><span data-i18n="tabLeaderboard">الترتيب والفائزون</span>
+        </button>
+        <button data-tab="schedule" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+          <span>📜</span><span data-i18n="tabSchedule">البرنامج والإعدادات</span>
+        </button>
+      </nav>
+    </div>
+    <div class="gold-divider"></div>
+  </header>
+
+  <!-- PROGRESS SUMMARY BAR -->
+  <div class="bg-[#F5EFE2] border-b border-[#B88928]/20 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-4">
+        <div class="flex items-center gap-1.5">
+          <span class="text-inkMuted" data-i18n="statCandidates">المتسابقون:</span>
+          <strong class="font-num text-emeraldDeep" id="statCandidatesVal">16</strong>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-inkMuted" data-i18n="statMaxTotal">الدرجة العظمى:</span>
+          <strong class="font-num text-emeraldDeep" id="statMaxTotalVal">110</strong>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-inkMuted" data-i18n="statProgress">نسبة الإنجاز:</span>
+          <strong class="font-num text-gold" id="statProgressVal">0%</strong>
+        </div>
+        <div class="hidden sm:flex items-center gap-1.5">
+          <span class="text-inkMuted" data-i18n="statLeader">المتصدر الحالي:</span>
+          <strong class="text-emeraldDeep" id="statLeaderVal">—</strong>
+        </div>
+      </div>
+      <div class="w-full sm:w-44 h-2 rounded-full bg-[#E5DAC5] overflow-hidden">
+        <div id="overallProgressBar" class="h-full bg-gradient-to-r from-[#12372A] to-[#D4A843] transition-all duration-300" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- ==================== TAB 1: LIVE SCORING ==================== -->
+    <section id="view-scoring" class="space-y-5">
+      <!-- Top Controls: Judge + Round Selector -->
+      <div class="card-manuscript rounded-2xl p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2" id="roundPills"></div>
+          <div class="flex items-center gap-2">
+            <label for="judgeSelect" class="text-xs font-semibold text-inkMuted" data-i18n="activeJudge">المحكم النشط:</label>
+            <select id="judgeSelect" class="text-xs sm:text-sm font-semibold rounded-xl border border-[#B88928]/35 bg-[#FFFDFA] px-3 py-1.5 text-emeraldDeep focus:outline-none focus:ring-2 focus:ring-gold/40"></select>
+          </div>
+        </div>
+        <!-- Sub-round pills (visible only for Round 2) -->
+        <div id="subRoundPillsWrap" class="hidden pt-2 border-t border-[#B88928]/15 flex flex-wrap items-center gap-2"></div>
+      </div>
+
+      <!-- Candidate Strip (16 finalists) -->
+      <div class="card-manuscript rounded-2xl p-3">
+        <div class="flex items-center justify-between mb-2 px-1">
+          <span class="text-xs font-bold text-inkMuted" id="stripRoundStatus">اختر متسابقاً للتقييم:</span>
+          <span class="text-xs font-num font-bold text-emeraldDeep" id="stripCountVal">0 / 16</span>
+        </div>
+        <div id="candidateStrip" class="flex gap-2 overflow-x-auto scrollbar-thin pb-1.5"></div>
+      </div>
+
+      <!-- Main Scoring Split Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Focus Scoring Card -->
+        <div class="lg:col-span-7 card-manuscript rounded-3xl p-5 sm:p-7 space-y-6">
+          <!-- Candidate Identity -->
+          <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#B88928]/20">
+            <div class="flex items-center gap-3.5">
+              <div id="focusAvatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emeraldDeep to-emeraldMid text-[#F7E7B8] flex items-center justify-center font-num font-extrabold text-xl shadow-md shrink-0">
+                1
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 id="focusName" class="text-xl sm:text-2xl font-extrabold text-espresso">دانش أنصاري</h2>
+                  <span id="focusCode" class="font-num text-xs font-bold px-2.5 py-0.5 rounded-full bg-goldSoft text-gold border border-gold/30">UKZ-3574</span>
+                </div>
+                <p id="focusCollege" class="text-sm text-inkMuted mt-0.5">دار الهدى بونغانور</p>
+                <a id="focusPhone" href="tel:+919544733139" class="inline-flex items-center gap-1 text-xs font-num text-emeraldMid hover:underline mt-1">
+                  <span>📞</span><span>+91 95447 33139</span>
+                </a>
+              </div>
+            </div>
+            <div class="text-end bg-emeraldSoft/70 border border-emeraldDeep/15 rounded-2xl px-4 py-2">
+              <div class="text-[11px] font-semibold text-inkMuted" data-i18n="lblCandidateTotal">المجموع الكلي</div>
+              <div class="font-num text-2xl font-extrabold text-emeraldDeep" id="focusTotalScore">0</div>
+              <div class="text-[10px] font-num text-inkMuted" id="focusRankBadge">—</div>
+            </div>
+          </div>
+
+          <!-- Active Round Score Entry -->
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-gold uppercase tracking-wide" id="focusRoundTag">الجولة الأولى</div>
+                <h3 class="text-lg font-bold text-espresso" id="focusRoundTitle">قرض القصيدة</h3>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs text-inkMuted" data-i18n="lblScoreOf">الدرجة من</span>
+                <span class="font-num text-lg font-extrabold text-emeraldDeep" id="focusMaxScore">25</span>
+              </div>
+            </div>
+
+            <!-- Big Score Controls -->
+            <div class="bg-[#FAF6EE] border border-[#B88928]/25 rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex items-center justify-center gap-3 sm:gap-5">
+                <button id="btnScoreMinus" type="button" class="w-12 h-12 rounded-xl bg-white border border-[#B88928]/30 text-xl font-bold text-espresso hover:bg-parchmentDeep active:scale-95 transition shadow-sm">−</button>
+                <div class="flex items-baseline gap-1">
+                  <input id="scoreNumberInput" type="number" step="0.5" min="0" max="25" placeholder="—" class="w-28 text-center font-num text-4xl font-extrabold text-emeraldDeep bg-white border-2 border-gold/40 rounded-2xl py-2 focus:outline-none focus:border-emeraldDeep shadow-inner" />
+                  <span class="font-num text-lg font-bold text-inkMuted" id="scoreInputDenom">/25</span>
+                </div>
+                <button id="btnScorePlus" type="button" class="w-12 h-12 rounded-xl bg-white border border-[#B88928]/30 text-xl font-bold text-espresso hover:bg-parchmentDeep active:scale-95 transition shadow-sm">+</button>
+              </div>
+
+              <input id="scoreSlider" type="range" min="0" max="25" step="0.5" value="0" class="w-full score-slider" />
+
+              <!-- Quick preset chips -->
+              <div id="quickPresets" class="flex flex-wrap items-center justify-center gap-1.5"></div>
+            </div>
+
+            <!-- Judge Breakdown if multi-judge -->
+            <div id="multiJudgeBreakdown" class="hidden bg-emeraldSoft/50 border border-emeraldDeep/15 rounded-xl px-3.5 py-2.5 text-xs flex flex-wrap items-center gap-2"></div>
+
+            <!-- Judge Notes -->
+            <div>
+              <label for="judgeNoteInput" class="block text-xs font-bold text-inkMuted mb-1.5" data-i18n="lblJudgeNote">ملاحظة المحكم (اختياري)</label>
+              <textarea id="judgeNoteInput" rows="2" placeholder="اكتب انطباعاً موجزاً عن الوزن، القافية، أو الصورة الشعرية..." class="w-full rounded-xl border border-[#B88928]/30 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold/40"></textarea>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+              <div class="flex items-center gap-2">
+                <button id="btnPrevCand" type="button" class="px-4 py-2.5 rounded-xl bg-white border border-[#B88928]/35 text-sm font-bold text-espresso hover:bg-parchmentDeep transition">
+                  ← <span data-i18n="btnPrev">السابق</span>
+                </button>
+                <button id="btnClearOne" type="button" class="px-3 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-100 transition" data-i18n="btnClearScore">
+                  مسح الدرجة
+                </button>
+              </div>
+              <button id="btnSaveNext" type="button" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emeraldDeep to-emeraldMid text-[#F9E8B2] text-sm font-extrabold shadow-md hover:brightness-110 active:scale-[0.98] transition flex items-center gap-2">
+                <span data-i18n="btnSaveNext">حفظ والتالي</span>
+                <span>→</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mini Summary of this candidate across all rounds -->
+          <div class="pt-4 border-t border-[#B88928]/15">
+            <div class="text-xs font-bold text-inkMuted mb-2" data-i18n="lblCandRoundSummary">ملخص درجات المتسابق في جميع الجولات</div>
+            <div id="focusMiniSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Reference Card: Prompt / Poem / Live Timer -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- Stage Timer Card -->
+          <div class="card-manuscript rounded-2xl p-5 bg-gradient-to-br from-[#FFFDFA] to-[#F7F0E1]">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-extrabold text-emeraldDeep flex items-center gap-1.5">
+                <span>⏱️</span><span data-i18n="lblStageTimer">مؤقت الجولة</span>
+              </span>
+              <div class="flex gap-1">
+                <button data-timer-set="1800" class="timer-preset text-[11px] font-num font-bold px-2 py-0.5 rounded-lg bg-white border border-gold/30 hover:bg-goldSoft">30m</button>
+                <button data-timer-set="600" class="timer-preset text-[11px] font-num font-bold px-2 py-0.5 rounded-lg bg-white border border-gold/30 hover:bg-goldSoft">10m</button>
+                <button data-timer-set="300" class="timer-preset text-[11px] font-num font-bold px-2 py-0.5 rounded-lg bg-white border border-gold/30 hover:bg-goldSoft">5m</button>
+                <button data-timer-set="120" class="timer-preset text-[11px] font-num font-bold px-2 py-0.5 rounded-lg bg-white border border-gold/30 hover:bg-goldSoft">2m</button>
+              </div>
+            </div>
+            <div id="scoringTimerDisplay" class="font-num text-4xl font-extrabold text-center tracking-wider text-emeraldDeep py-1">30:00</div>
+            <div class="mt-3 flex items-center justify-center gap-2">
+              <button id="btnTimerToggle" type="button" class="px-4 py-1.5 rounded-xl bg-emeraldDeep text-[#F9E8B2] text-xs font-bold hover:brightness-110 transition">تشغيل</button>
+              <button id="btnTimerReset" type="button" class="px-4 py-1.5 rounded-xl bg-white border border-[#B88928]/35 text-xs font-bold text-espresso hover:bg-parchmentDeep transition">إعادة ضبط</button>
+            </div>
+          </div>
+
+          <!-- Official Round Guidelines & Poem Reference -->
+          <div class="card-manuscript rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#B88928]/15">
+              <h3 class="font-bold text-emeraldDeep text-sm flex items-center gap-1.5">
+                <span>📖</span><span data-i18n="lblRoundRef">ضوابط ومادة الجولة</span>
+              </h3>
+              <span id="refTimeBadge" class="font-num text-[11px] font-bold px-2 py-0.5 rounded-full bg-emeraldSoft text-emeraldDeep">9:45–10:15</span>
+            </div>
+            <div id="refContent" class="text-sm leading-relaxed text-espresso space-y-2.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: FULL SCORE MATRIX ==================== -->
+    <section id="view-matrix" class="hidden space-y-4">
+      <div class="card-manuscript rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[220px]">
+          <input id="matrixSearch" type="search" placeholder="ابحث بالاسم أو الرمز (UKZ-) أو الكلية..." class="flex-1 min-w-[180px] max-w-sm rounded-xl border border-[#B88928]/35 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold/40" />
+          <select id="matrixSort" class="rounded-xl border border-[#B88928]/35 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-emeraldDeep focus:outline-none">
+            <option value="order">الترتيب الأصلي (1–16)</option>
+            <option value="total_desc">الأعلى مجموعاً</option>
+            <option value="r1_desc">الأعلى في الجولة 1</option>
+            <option value="r2_desc">الأعلى في الجولة 2</option>
+            <option value="r3_desc">الأعلى في الجولة 3</option>
+            <option value="r4_desc">الأعلى في الجولة 4</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnToggleR2Expand" type="button" class="px-3 py-2 rounded-xl bg-goldSoft border border-gold/30 text-xs font-bold text-emeraldDeep hover:bg-parchmentDeep transition">
+            عرض أشواط الجولة 2
+          </button>
+          <button id="btnMatrixExportCsv" type="button" class="px-3 py-2 rounded-xl bg-emeraldDeep text-[#F9E8B2] text-xs font-bold hover:brightness-110 transition">
+            تصدير CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="card-manuscript rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full text-sm border-collapse min-w-[780px]" id="matrixTable">
+            <thead id="matrixThead" class="bg-emeraldDeep text-[#F7E7B8] text-xs"></thead>
+            <tbody id="matrixTbody" class="divide-y divide-[#B88928]/15"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="text-xs text-inkMuted px-1" data-i18n="matrixHint">💡 انقر على أي خلية درجة للانتقال مباشرة إلى تعديلها في لوحة التقييم السريع.</p>
+    </section>
+
+    <!-- ==================== TAB 3: ROUND 4 DEBATE / TRIBES ==================== -->
+    <section id="view-debate" class="hidden space-y-5">
+      <div class="card-manuscript rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="font-poetry text-2xl font-bold text-emeraldDeep" data-i18n="debateTitle">الجولة الرابعة: المناظرة الهجائية</h2>
+          <p class="text-xs sm:text-sm text-inkMuted mt-0.5" data-i18n="debateDesc">4 فئات × 4 شعراء. تتواجه فئتان في الشوط الأول، والفئتان المتبقيتان في الشوط الثاني (10 دقائق تحضير + 30 دقيقة مناظرة لكل شوط).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnShuffleTribes" type="button" class="px-3.5 py-2 rounded-xl bg-goldSoft border border-gold/40 text-xs font-bold text-emeraldDeep hover:bg-parchmentDeep transition">
+            🔀 <span data-i18n="btnShuffle">توزيع عشوائي متوازن</span>
+          </button>
+          <button data-match-select="0" class="match-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition">الشوط 1: فئة 1 × فئة 2</button>
+          <button data-match-select="1" class="match-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border transition">الشوط 2: فئة 3 × فئة 4</button>
+        </div>
+      </div>
+
+      <!-- Debate Dual Timer Bar -->
+      <div class="arabesque-header rounded-2xl p-5 text-white flex flex-wrap items-center justify-between gap-4">
+        <div class="relative z-10">
+          <div class="text-xs text-amber-200 font-bold" id="debateTimerModeLabel">مؤقت المناظرة</div>
+          <div class="font-num text-4xl font-extrabold tracking-wider text-[#F9E8B2]" id="debateTimerDisplay">30:00</div>
+        </div>
+        <div class="relative z-10 flex flex-wrap items-center gap-2">
+          <button id="btnDebatePrep10" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold transition">تحضير 10 د</button>
+          <button id="btnDebateRound30" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold transition">مناظرة 30 د</button>
+          <button id="btnDebateTimerToggle" type="button" class="px-5 py-2 rounded-xl bg-[#D4A843] text-obsidian text-xs font-extrabold hover:brightness-105 transition">تشغيل</button>
+          <button id="btnDebateTimerReset" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold transition">إعادة</button>
+        </div>
+      </div>
+
+      <!-- Active Match Versus Arena -->
+      <div id="debateArena" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+
+      <!-- All 4 Tribes Assignment Editor -->
+      <div class="card-manuscript rounded-2xl p-5">
+        <h3 class="font-bold text-emeraldDeep text-sm mb-3 flex items-center gap-1.5">
+          <span>⚙️</span><span data-i18n="lblManageTribes">إدارة وتعديل الفئات الأربع</span>
+        </h3>
+        <div id="tribesManagerGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: LEADERBOARD & WINNERS ==================== -->
+    <section id="view-leaderboard" class="hidden space-y-6">
+      <!-- Ceremony Control Banner -->
+      <div class="arabesque-header rounded-3xl p-6 text-white flex flex-wrap items-center justify-between gap-4 shadow-xl">
+        <div class="relative z-10">
+          <div class="text-xs font-bold text-[#E2BF68] mb-1">🏆 <span data-i18n="ceremonyKicker">منصة التتويج الرسمية</span></div>
+          <h2 class="font-poetry text-3xl sm:text-4xl font-bold text-[#FFF4D2]" data-i18n="ceremonyTitle">فرسان سُوقُ عُكَاظ</h2>
+          <p class="text-xs sm:text-sm text-emerald-100/85 mt-1" id="ceremonySub">يُحسب الترتيب تلقائياً من مجموع درجات جميع الجولات المقيّمة.</p>
+        </div>
+        <div class="relative z-10 flex flex-wrap items-center gap-2.5">
+          <button id="btnMysteryToggle" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-xs sm:text-sm font-bold transition">
+            🙈 إخفاء الأسماء للعرض
+          </button>
+          <button id="btnRevealWinners" type="button" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#E8C56C] to-[#C19129] text-obsidian text-xs sm:text-sm font-extrabold shadow-lg hover:brightness-105 active:scale-95 transition">
+            🎉 كشف الفائزين والاحتفال
+          </button>
+          <button id="btnPrintReport" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-xs sm:text-sm font-bold transition">
+            🖨️ طباعة
+          </button>
+        </div>
+      </div>
+
+      <!-- Top 3 Podium -->
+      <div id="podiumGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"></div>
+
+      <!-- Best Poet Per Round Badges -->
+      <div class="card-manuscript rounded-2xl p-5">
+        <h3 class="font-bold text-emeraldDeep text-sm mb-3 flex items-center gap-1.5">
+          <span>✨</span><span data-i18n="lblRoundChampions">أفضل شاعر في كل جولة</span>
+        </h3>
+        <div id="roundChampionsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Stacked Comparison Chart -->
+      <div class="card-manuscript rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="font-bold text-emeraldDeep text-sm" data-i18n="lblChartTitle">مقارنة أعلى 10 متسابقين حسب الجولات</h3>
+          <span class="text-xs text-inkMuted" data-i18n="lblChartSub">مخطط تفصيلي تراكمي للدرجات</span>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="leaderboardChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Full Ranked Table -->
+      <div class="card-manuscript rounded-2xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[#B88928]/15 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-bold text-emeraldDeep text-sm" data-i18n="lblFullRankTable">الترتيب النهائي الكامل</h3>
+          <input id="lbSearch" type="search" placeholder="تصفية المتسابقين..." class="rounded-xl border border-[#B88928]/30 bg-white px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-gold/40" />
+        </div>
+        <div class="overflow-x-auto scrollbar-thin">
+          <table class="w-full text-sm border-collapse min-w-[680px]">
+            <thead class="bg-[#F5EFE2] text-emeraldDeep text-xs border-b border-[#B88928]/20">
+              <tr>
+                <th class="py-3 px-3 text-center w-16">#</th>
+                <th class="py-3 px-3 text-start">المتسابق</th>
+                <th class="py-3 px-3 text-start">الكلية / الجامعة</th>
+                <th class="py-3 px-3 text-center font-num">ج1</th>
+                <th class="py-3 px-3 text-center font-num">ج2</th>
+                <th class="py-3 px-3 text-center font-num">ج3</th>
+                <th class="py-3 px-3 text-center font-num">ج4</th>
+                <th class="py-3 px-3 text-center font-num">المجموع</th>
+                <th class="py-3 px-3 text-center font-num">الإنجاز</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardTbody" class="divide-y divide-[#B88928]/12"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SCHEDULE & SETTINGS ==================== -->
+    <section id="view-schedule" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Official Schedule & Prompts (from Word file) -->
+        <div class="lg:col-span-6 card-manuscript rounded-2xl p-5 space-y-4">
+          <h2 class="font-poetry text-2xl font-bold text-emeraldDeep border-b border-[#B88928]/20 pb-2" data-i18n="schedHeading">جدول فعاليات سُوقُ عُكَاظ</h2>
+          <div id="officialScheduleList" class="space-y-3"></div>
+        </div>
+
+        <!-- Settings & Data Management -->
+        <div class="lg:col-span-6 space-y-5">
+          <!-- Judges Config -->
+          <div class="card-manuscript rounded-2xl p-5 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-emeraldDeep text-sm flex items-center gap-1.5"><span>👨‍⚖️</span><span data-i18n="lblJudgesConfig">لجنة التحكيم وطريقة الاحتساب</span></h3>
+              <select id="aggModeSelect" class="rounded-xl border border-[#B88928]/35 bg-white px-2.5 py-1 text-xs font-bold text-emeraldDeep">
+                <option value="avg">المتوسط (Average)</option>
+                <option value="sum">المجموع (Sum)</option>
+              </select>
+            </div>
+            <div id="judgesListEl" class="space-y-2"></div>
+            <div class="flex gap-2">
+              <input id="newJudgeName" type="text" placeholder="أضف اسم محكم جديد..." class="flex-1 rounded-xl border border-[#B88928]/30 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-gold/40" />
+              <button id="btnAddJudge" type="button" class="px-4 py-2 rounded-xl bg-emeraldDeep text-[#F9E8B2] text-xs font-bold hover:brightness-110 transition">إضافة</button>
+            </div>
+          </div>
+
+          <!-- Max Points Config -->
+          <div class="card-manuscript rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-emeraldDeep text-sm flex items-center gap-1.5"><span>🎚️</span><span data-i18n="lblMaxMarksConfig">الدرجات العظمى لكل جولة وشوط</span></h3>
+              <span class="font-num text-xs font-extrabold px-2.5 py-1 rounded-full bg-goldSoft text-gold" id="settingsTotalBadge">المجموع: 110</span>
+            </div>
+            <div id="maxMarksForm" class="space-y-2.5"></div>
+            <label class="flex items-center gap-2 pt-2 border-t border-[#B88928]/15 text-xs font-semibold text-espresso cursor-pointer">
+              <input id="toggleSub5" type="checkbox" class="w-4 h-4 accent-emeraldDeep rounded" />
+              <span>تفعيل الشوط الخامس الاختياري في الجولة الثانية (حيث ورد في الملف أن الجولة من 5 أشواط)</span>
+            </label>
+          </div>
+
+          <!-- Backup & Export -->
+          <div class="card-manuscript rounded-2xl p-5 space-y-3">
+            <h3 class="font-bold text-emeraldDeep text-sm flex items-center gap-1.5"><span>💾</span><span data-i18n="lblBackupExport">النسخ الاحتياطي وتصدير التقارير</span></h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button id="btnExportCsv" type="button" class="px-3 py-2.5 rounded-xl bg-emeraldDeep text-[#F9E8B2] text-xs font-bold hover:brightness-110 transition">📊 CSV إكسل</button>
+              <button id="btnExportJson" type="button" class="px-3 py-2.5 rounded-xl bg-goldSoft border border-gold/40 text-emeraldDeep text-xs font-bold hover:bg-parchmentDeep transition">📥 نسخ JSON</button>
+              <label class="px-3 py-2.5 rounded-xl bg-white border border-[#B88928]/35 text-espresso text-xs font-bold hover:bg-parchmentDeep transition text-center cursor-pointer">
+                📤 استيراد JSON
+                <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+              </label>
+              <button id="btnPrintSettings" type="button" class="px-3 py-2.5 rounded-xl bg-white border border-[#B88928]/35 text-espresso text-xs font-bold hover:bg-parchmentDeep transition">🖨️ طباعة</button>
+            </div>
+            <div class="pt-2 border-t border-[#B88928]/15 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-inkMuted">حُفظت البيانات محلياً في متصفحك تلقائياً.</span>
+              <button id="btnResetAllScores" type="button" class="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold hover:bg-rose-100 transition">مسح جميع الدرجات</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-[#B88928]/20 bg-[#F5EFE2]/70 py-3.5 px-4 text-center text-xs text-inkMuted no-print">
+    <span>سُوقُ عُكَاظ — مهرجان الشعر والإبداع • قسم اللغة العربية وآدابها، جامعة دار الهدى الإسلامية</span>
+  </footer>
+
+  <!-- PDF EXPORT MODAL -->
+  <div id="pdfModal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="card-manuscript rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-2 pb-2 border-b border-[#B88928]/20">
+        <div>
+          <h3 class="text-base font-extrabold text-emeraldDeep flex items-center gap-2"><span>🖨️</span><span>تصدير / طباعة PDF</span></h3>
+          <p class="text-xs text-inkMuted mt-0.5">اختر نوع الكشف الذي ترغب في حفظه كملف PDF أو طباعته (مقاس A4 عرضي).</p>
+        </div>
+        <button id="btnClosePdfModal" type="button" class="text-inkMuted hover:text-espresso text-lg font-bold leading-none px-1">×</button>
+      </div>
+      <div class="space-y-2.5">
+        <button type="button" data-pdf-mode="blank" class="pdf-mode-btn w-full text-start p-3.5 rounded-xl border border-[#B88928]/30 bg-[#FAF6EE] hover:bg-goldSoft transition flex items-start gap-3">
+          <span class="text-2xl">📋</span>
+          <div>
+            <div class="font-bold text-sm text-emeraldDeep">كشف رصد فارغ للجنة التحكيم</div>
+            <div class="text-xs text-inkMuted mt-0.5">جميع الـ 16 متسابقاً بخانات فارغة للرصد اليدوي + حقول اسم المحكم والتوقيع.</div>
+          </div>
+        </button>
+        <button type="button" data-pdf-mode="scored" class="pdf-mode-btn w-full text-start p-3.5 rounded-xl border border-[#B88928]/30 bg-[#FAF6EE] hover:bg-goldSoft transition flex items-start gap-3">
+          <span class="text-2xl">📊</span>
+          <div>
+            <div class="font-bold text-sm text-emeraldDeep">تقرير الدرجات الحالية (شامل)</div>
+            <div class="text-xs text-inkMuted mt-0.5">جميع الدرجات المدخلة في كل جولة وشوط مع المجاميع والترتيب الحالي.</div>
+          </div>
+        </button>
+        <button type="button" data-pdf-mode="winners" class="pdf-mode-btn w-full text-start p-3.5 rounded-xl border border-[#B88928]/30 bg-[#FAF6EE] hover:bg-goldSoft transition flex items-start gap-3">
+          <span class="text-2xl">🏆</span>
+          <div>
+            <div class="font-bold text-sm text-emeraldDeep">تقرير الفائزين والنتائج النهائية</div>
+            <div class="text-xs text-inkMuted mt-0.5">أصحاب المراكز الثلاثة الأولى + أفضل شاعر في كل جولة + جدول الترتيب النهائي.</div>
+          </div>
+        </button>
+      </div>
+      <p class="text-[11px] text-inkMuted bg-emeraldSoft/60 border border-emeraldDeep/15 rounded-xl px-3 py-2">
+        💡 بعد فتح نافذة الطباعة، اختر <strong>Save as PDF / حفظ بتنسيق PDF</strong> و<strong>A4 Landscape / أفقي</strong>.
+      </p>
+    </div>
+  </div>
+
+  <!-- DEDICATED PRINT / PDF RENDER TARGET -->
+  <div id="printArea" dir="rtl" aria-hidden="true"></div>
+
+  <!-- IN-PAGE CONFIRMATION MODAL -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="card-manuscript rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 id="confirmModalTitle" class="text-base font-extrabold text-espresso">تأكيد الإجراء</h3>
+      <p id="confirmModalBody" class="text-sm text-inkMuted"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-white border border-[#B88928]/35 text-xs font-bold text-espresso hover:bg-parchmentDeep">إلغاء</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastWrap" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:w-auto z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <script>
+    // =========================================================================
+    // GROUNDED DATA (verbatim from prompt + سُوقُ عُكَاظ-1_1.docx)
+    // =========================================================================
+    const STORAGE_KEY = 'souq_okaz_scoring_v1';
+
+    const CANDIDATES = [
+      { id: 1, name: 'دانش أنصاري', code: 'UKZ-3574', college: 'دار الهدى بونغانور', phone: '+91 95447 33139' },
+      { id: 2, name: 'سيد سيف', code: 'UKZ-3148', college: 'دار الهدى بونغانور', phone: '9544733139' },
+      { id: 3, name: 'محمد رزل', code: 'UKZ-1184', college: 'كلية إصلاح العلوم العربية تانور', phone: '9847329829' },
+      { id: 4, name: 'محمد أجزل', code: 'UKZ-6248', college: 'كلية إصلاح العلوم العربية تانور', phone: '9847329829' },
+      { id: 5, name: 'سالم ك بي', code: 'UKZ-9124', college: 'سبيل الهداية الإسلامية', phone: '8943902037' },
+      { id: 6, name: 'محمد لبيب ف', code: 'UKZ-8010', college: 'كلية سبيل الهداية الإسلامية', phone: '6238391808' },
+      { id: 7, name: 'محمد رشاد', code: 'UKZ-6920', college: 'كلية دار العلوم للدعوة الإسلامية،توتا', phone: '9562233472' },
+      { id: 8, name: 'محمد عدنان', code: 'UKZ-8144', college: 'جامعة دار العدل الإسلامية', phone: '9562315933' },
+      { id: 9, name: 'أحمد شميل', code: 'UKZ-4208', college: 'جامعة دار الهدى الإسلامية', phone: '6364804805' },
+      { id: 10, name: 'محمد شمشير الداراني', code: 'UKZ-1166', college: 'جامعة دار الهدى الإسلامية', phone: '9663135484' },
+      { id: 11, name: 'مسند', code: 'UKZ-9979', college: 'كلية إصلاح العلوم', phone: '+919497139010' },
+      { id: 12, name: 'شهنشاه', code: 'UKZ-3701', college: 'إصلاح العلوم العربية', phone: '+919497139010' },
+      { id: 13, name: 'محمد شبيب', code: 'UKZ-8751', college: 'كلية سبيل الهداية الإسلامية', phone: '7558810501' },
+      { id: 14, name: 'أشبل سي', code: 'UKZ-9783', college: 'دار العرفان الاسلامية فاندكاد', phone: '7510614985' },
+      { id: 15, name: 'محمد شبيل د.ب', code: 'UKZ-8340', college: 'جامعة دار الهدى الإسلامية. تشماد', phone: '7907718564' },
+      { id: 16, name: 'محمد عظيم', code: 'UKZ-1197', college: 'جامعة دار الهدى الإسلامية', phone: '7619445149' }
+    ];
+
+    const ROUND_META = {
+      r1: {
+        key: 'r1', shortAr: 'الجولة 1', shortEn: 'Round 1',
+        titleAr: 'قرض القصيدة', titleEn: 'Poetry Composition',
+        time: '9:45–10:15',
+        refAr: `
+          <p class="font-semibold text-emeraldDeep">نظم قصيدة لا تقل عن سبعة أبيات وفق الشروط الآتية:</p>
+          <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm">
+            <li><strong>الموضوع:</strong> الحنين إلى الماضي (النوستالجيا)</li>
+            <li><strong>البحر:</strong> الكامل</li>
+            <li><strong>الروي:</strong> الياء</li>
+            <li><strong>المدة الزمنية:</strong> ثلاثون دقيقة (9:45–10:15)</li>
+          </ul>`
+      },
+      r2: {
+        key: 'r2', shortAr: 'الجولة 2', shortEn: 'Round 2',
+        titleAr: 'نتف من الأبيات', titleEn: 'Poetic Snippets',
+        time: '10:20–10:50',
+        subRounds: [
+          {
+            key: 'r2_s1', shortAr: 'شوط 1: المطلع', shortEn: 'S1: Opening',
+            titleAr: 'الشوط الأول: ابتكار المطلع', titleEn: 'Inventing the Opening Couplet',
+            refAr: `
+              <p class="text-xs sm:text-sm font-semibold text-emeraldDeep">كتابة مطلع شعري مبدع للقصيدة الآتية:</p>
+              <div class="font-poetry text-base bg-[#FAF6EE] border border-gold/25 rounded-xl p-3 leading-loose text-center">
+                من بعدما رحلوا لم يتركوا منكا<br/>
+                ماذا فعلت لهم حتى مضوا عنكا؟<br/>
+                والله لا شيء، لكن كنت أخبرهم<br/>
+                أن الحياة بعيدا عنهم ضنكا!<br/>
+                بقيت منتظرا دهري وما رجعوا<br/>
+                أين النجوم التي هم أطفؤوا تلكا؟
+              </div>
+              <p class="text-[11px] text-inkMuted">بقية أبيات القصيدة (لا ما شكوت، ولا أشكو إلى بشر... لو تفتح الآن قلبي ما وجدت به...) مدرجة في ملف المسابقة.</p>`
+          },
+          {
+            key: 'r2_s2', shortAr: 'شوط 2: الترجمة', shortEn: 'S2: Translation',
+            titleAr: 'الشوط الثاني: الترجمة الشعرية', titleEn: 'Poetic Translation (Urdu → Arabic)',
+            refAr: `
+              <p class="text-xs sm:text-sm font-semibold text-emeraldDeep">ترجمة البيتين من الأردية إلى العربية في صياغة شعرية موزونة:</p>
+              <div class="font-poetry text-base bg-[#FAF6EE] border border-gold/25 rounded-xl p-3 leading-loose text-center space-y-1.5">
+                <div>ستاروں سے آگے جہاں اور بھی ہیں</div>
+                <div>ابھی عشق کے امتحان اور بھی ہیں</div>
+                <div class="text-xs font-num text-inkMuted pt-1 border-t border-gold/20" dir="ltr">
+                  Beyond the stars, there are yet more worlds,<br/>
+                  There are still more trials of love to come.
+                </div>
+              </div>`
+          },
+          {
+            key: 'r2_s3', shortAr: 'شوط 3: الإكمال', shortEn: 'S3: Completion',
+            titleAr: 'الشوط الثالث: إكمال عجز البيت', titleEn: 'Completing the Hemistich',
+            refAr: `
+              <p class="text-xs sm:text-sm font-semibold text-emeraldDeep">إنشاء عجز أو شطر مناسب يكمل المعنى ويتمم البنية الشعرية:</p>
+              <div class="font-poetry text-base bg-[#FAF6EE] border border-gold/25 rounded-xl p-3 space-y-2.5 text-center">
+                <div><strong>المطلوب الأول:</strong><br/>فما كل من يهوى يعف إذا خلا ...</div>
+                <div class="pt-2 border-t border-gold/20"><strong>المطلوب الثاني:</strong><br/>رَنَّمَ الرَّوْضُ جَدْوَلًا وَنَسِيمًا<br/>وَتَلَا طَيْرُ أَيْكِهِ غُصْنَ بَانِهِ<br/><span class="text-gold">........................</span><br/>كَتَغَنِّي الطَّرُوبِ فِي وِجْدَانِهِ</div>
+              </div>`
+          },
+          {
+            key: 'r2_s4', shortAr: 'شوط 4: البلاغة', shortEn: 'S4: Rhetoric',
+            titleAr: 'الشوط الرابع: التوظيف البلاغي', titleEn: 'Rhetorical Application',
+            refAr: `
+              <p class="text-xs sm:text-sm font-semibold text-emeraldDeep">نظم أبيات شعرية توظف العناصر البلاغية الثمانية:</p>
+              <div class="grid grid-cols-2 gap-1.5 text-xs">
+                <span class="px-2.5 py-1 rounded-lg bg-[#FAF6EE] border border-gold/20">1. الاقتباس</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#FAF6EE] border border-gold/20">2. الطباق</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#FAF6EE] border border-gold/20">3. الجناس</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#FAF6EE] border border-gold/20">4. الكناية</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#FAF6EE] border border-gold/20">5. التورية</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#FAF6EE] border border-gold/20">6. المقابلة</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#FAF6EE] border border-gold/20">7. حسن التعليل</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#FAF6EE] border border-gold/20">8. التشبيه التمثيلي</span>
+              </div>`
+          },
+          {
+            key: 'r2_s5', shortAr: 'شوط 5: إضافي', shortEn: 'S5: Extra',
+            titleAr: 'الشوط الخامس: ارتجال / إضافي', titleEn: 'Extra / Impromptu Sub-round',
+            refAr: `<p class="text-xs sm:text-sm text-inkMuted">شوط خامس اختياري (ذكر ملف المسابقة أن الجولة الثانية تتألف من خمسة أشواط). يمكنك تفعيله أو تعطيله وتعديل درجته من تبويب «البرنامج والإعدادات».</p>`
+          }
+        ]
+      },
+      r3: {
+        key: 'r3', shortAr: 'الجولة 3', shortEn: 'Round 3',
+        titleAr: 'المعارضة الشعرية', titleEn: 'Poetic Emulation',
+        time: '11:30–12:10',
+        refAr: `
+          <p class="text-xs sm:text-sm font-semibold text-emeraldDeep">إنشاء قصيدة تعارض قصيدة <strong>أنس الدغيم</strong>، بمحاكاة وزنها وقافيتها مع الابتكار في المعاني والصور:</p>
+          <div class="font-poetry text-base bg-[#FAF6EE] border border-gold/25 rounded-xl p-3 leading-loose text-center">
+            آنست نارك فالتمس لخواطري<br/>
+            قبسا يضيء القلب يا سيناء<br/>
+            تربت يداي إذا حرمتك شافعا<br/>
+            ومنعت حوضك أيها السقاء<br/>
+            يا أيها المكتوب في أعماقنا<br/>
+            أنت الكتاب وكلنا قراء<br/>
+            <span class="text-xs text-inkMuted">... يا أم معبد ليت قلبي خيمة / لتدوسه بنعالها النزلاء</span>
+          </div>`
+      },
+      r4: {
+        key: 'r4', shortAr: 'الجولة 4', shortEn: 'Round 4',
+        titleAr: 'المناظرة الهجائية', titleEn: 'Satirical Poetic Debate',
+        time: '1:30–2:45',
+        refAr: `
+          <ul class="list-disc list-inside space-y-1 text-xs sm:text-sm">
+            <li>4 فئات مختلفة، تضم كل فئة 4 شعراء.</li>
+            <li>الفخر بالفئة وهجاء الفئة المنافسة في أجواء المناظرات القديمة.</li>
+            <li>معايير التقييم: قوة المعاني، جزالة الألفاظ، وجودة النظم.</li>
+            <li>مدة كل شوط: 30 دقيقة (تسبقها 10 دقائق تحضير).</li>
+          </ul>`
+      }
+    };
+
+    const OFFICIAL_SCHEDULE = [
+      { time: '9:00–9:30', title: 'الحفل الافتتاحي', desc: 'انطلاق مهرجان سُوقُ عُكَاظ للشعر والإبداع (دار الحكمة).', scored: false },
+      { time: '9:45–10:15', title: 'الجولة الأولى: قرض القصيدة', desc: '7 أبيات على الأقل | الحنين إلى الماضي | البحر الكامل | روي الياء.', scored: true },
+      { time: '10:20–10:50', title: 'الجولة الثانية: نتف من الأبيات', desc: 'ابتكار المطلع، الترجمة الشعرية (أردية ← عربية)، إكمال عجز البيت، التوظيف البلاغي، وشوط خامس اختياري.', scored: true },
+      { time: '10:50–11:30', title: 'جلسة حول الشعر', desc: 'ضيف الجلسة: عبد الله أمانة (فقرة حوارية غير مقيّمة بالدرجات).', scored: false },
+      { time: '11:30–12:10', title: 'الجولة الثالثة: المعارضة الشعرية', desc: 'معارضة قصيدة أنس الدغيم «آنست نارك فالتمس لخواطري...» وزناً وقافية.', scored: true },
+      { time: '12:15–1:30', title: 'الوجبة والصلاة', desc: 'استراحة الغداء وصلاة الظهر.', scored: false },
+      { time: '1:30–2:45', title: 'الجولة الرابعة: المناظرة الهجائية', desc: '4 فئات × 4 شعراء | شوطان (كل شوط 30 دقيقة + 10 دقائق تحضير).', scored: true },
+      { time: '3:00–3:30', title: 'الحفلة الختامية وتتويج الفائزين', desc: 'إعلان فرسان سُوقُ عُكَاظ وتسليم الجوائز.', scored: false }
+    ];
+
+    const I18N = {
+      ar: {
+        hdrTitle: 'سُوقُ عُكَاظ',
+        hdrSubtitle: 'مهرجان الشعر والإبداع — قسم اللغة العربية وآدابها، جامعة دار الهدى الإسلامية',
+        tabScoring: 'التقييم السريع',
+        tabMatrix: 'مصفوفة الدرجات',
+        tabDebate: 'المناظرة الهجائية',
+        tabLeaderboard: 'الترتيب والفائزون',
+        tabSchedule: 'البرنامج والإعدادات',
+        statCandidates: 'المتسابقون:',
+        statMaxTotal: 'الدرجة العظمى:',
+        statProgress: 'نسبة الإنجاز:',
+        statLeader: 'المتصدر الحالي:',
+        activeJudge: 'المحكم النشط:',
+        lblCandidateTotal: 'المجموع الكلي',
+        lblScoreOf: 'الدرجة من',
+        lblJudgeNote: 'ملاحظة المحكم (اختياري)',
+        btnPrev: 'السابق',
+        btnClearScore: 'مسح الدرجة',
+        btnSaveNext: 'حفظ والتالي',
+        lblCandRoundSummary: 'ملخص درجات المتسابق في جميع الجولات',
+        lblStageTimer: 'مؤقت الجولة',
+        lblRoundRef: 'ضوابط ومادة الجولة',
+        matrixHint: '💡 انقر على أي خلية درجة للانتقال مباشرة إلى تعديلها في لوحة التقييم السريع.',
+        debateTitle: 'الجولة الرابعة: المناظرة الهجائية',
+        debateDesc: '4 فئات × 4 شعراء. تتواجه فئتان في الشوط الأول، والفئتان المتبقيتان في الشوط الثاني (10 دقائق تحضير + 30 دقيقة مناظرة لكل شوط).',
+        btnShuffle: 'توزيع عشوائي متوازن',
+        lblManageTribes: 'إدارة وتعديل الفئات الأربع',
+        ceremonyKicker: 'منصة التتويج الرسمية',
+        ceremonyTitle: 'فرسان سُوقُ عُكَاظ',
+        lblRoundChampions: 'أفضل شاعر في كل جولة',
+        lblChartTitle: 'مقارنة أعلى 10 متسابقين حسب الجولات',
+        lblChartSub: 'مخطط تفصيلي تراكمي للدرجات',
+        lblFullRankTable: 'الترتيب النهائي الكامل',
+        schedHeading: 'جدول فعاليات سُوقُ عُكَاظ',
+        lblJudgesConfig: 'لجنة التحكيم وطريقة الاحتساب',
+        lblMaxMarksConfig: 'الدرجات العظمى لكل جولة وشوط',
+        lblBackupExport: 'النسخ الاحتياطي وتصدير التقارير'
+      },
+      en: {
+        hdrTitle: 'Souq Okaz',
+        hdrSubtitle: 'Festival of Poetry & Creativity — Dept. of Arabic Language & Literature, DHIU',
+        tabScoring: 'Live Scoring',
+        tabMatrix: 'Score Matrix',
+        tabDebate: 'Debate Arena',
+        tabLeaderboard: 'Winners',
+        tabSchedule: 'Schedule & Setup',
+        statCandidates: 'Finalists:',
+        statMaxTotal: 'Max Total:',
+        statProgress: 'Completed:',
+        statLeader: 'Current Leader:',
+        activeJudge: 'Active Judge:',
+        lblCandidateTotal: 'Total Score',
+        lblScoreOf: 'Out of',
+        lblJudgeNote: 'Judge Note (Optional)',
+        btnPrev: 'Prev',
+        btnClearScore: 'Clear',
+        btnSaveNext: 'Save & Next',
+        lblCandRoundSummary: 'Candidate Breakdown Across All Rounds',
+        lblStageTimer: 'Round Timer',
+        lblRoundRef: 'Round Rules & Text',
+        matrixHint: '💡 Click any score cell to jump straight to editing it in Live Scoring.',
+        debateTitle: 'Round 4: Satirical Poetic Debate',
+        debateDesc: '4 tribes × 4 poets. Two tribes clash per match (10 min prep + 30 min live debate).',
+        btnShuffle: 'Balanced Shuffle',
+        lblManageTribes: 'Manage the 4 Tribes',
+        ceremonyKicker: 'Official Winners Podium',
+        ceremonyTitle: 'Champions of Souq Okaz',
+        lblRoundChampions: 'Best Poet Per Round',
+        lblChartTitle: 'Top 10 Finalists Breakdown by Round',
+        lblChartSub: 'Stacked comparative score chart',
+        lblFullRankTable: 'Full Final Standings',
+        schedHeading: 'Official Festival Schedule',
+        lblJudgesConfig: 'Judges Panel & Aggregation',
+        lblMaxMarksConfig: 'Max Points per Round / Sub-round',
+        lblBackupExport: 'Backup & Export Reports'
+      }
+    };
+
+    // =========================================================================
+    // STATE MANAGEMENT
+    // =========================================================================
+    function defaultState() {
+      return {
+        lang: 'ar',
+        activeTab: 'scoring',
+        activeRound: 'r1',
+        activeSubRound: 'r2_s1',
+        activeCandidateId: 1,
+        activeJudgeId: 'j1',
+        judges: [{ id: 'j1', name: 'المحكم الأول' }],
+        aggMode: 'avg', // 'avg' | 'sum'
+        enableSub5: false,
+        maxMarks: {
+          r1: 25,
+          r2_s1: 10,
+          r2_s2: 10,
+          r2_s3: 10,
+          r2_s4: 10,
+          r2_s5: 10,
+          r3: 25,
+          r4: 20
+        },
+        // scores[judgeId][candidateId][metricKey] = number | null
+        scores: { j1: {} },
+        // notes[judgeId][candidateId][metricKey] = string
+        notes: { j1: {} },
+        tribes: [
+          { id: 't1', name: 'فئة قُرَيش', memberIds: [1, 2, 3, 4] },
+          { id: 't2', name: 'فئة تَمِيم', memberIds: [5, 6, 7, 8] },
+          { id: 't3', name: 'فئة عَبْس', memberIds: [9, 10, 11, 12] },
+          { id: 't4', name: 'فئة هَوَازِن', memberIds: [13, 14, 15, 16] }
+        ],
+        activeMatch: 0,
+        expandR2Matrix: false,
+        mysteryMode: false,
+        soundMuted: false,
+        isDemo: false
+      };
+    }
+
+    let state = loadState();
+    let lbChart = null;
+    let confirmCallback = null;
+
+    // Timer states (non-persisted)
+    const scoringTimer = { seconds: 1800, defaultSec: 1800, running: false, interval: null };
+    const debateTimer = { seconds: 1800, defaultSec: 1800, mode: 'مناظرة', running: false, interval: null };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return Object.assign(defaultState(), parsed);
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const lbl = document.getElementById('saveStatusLabel');
+        if (lbl) lbl.textContent = state.lang === 'ar' ? 'محفوظ تلقائياً' : 'Auto-saved';
+      } catch (e) {
+        // storage unavailable in restricted contexts
+      }
+    }
+
+    function showToast(msg, tone = 'success') {
+      const wrap = document.getElementById('toastWrap');
+      const div = document.createElement('div');
+      const colors = tone === 'error'
+        ? 'bg-rose-700 text-white border-rose-500'
+        : tone === 'warn'
+        ? 'bg-amber-600 text-white border-amber-400'
+        : 'bg-emeraldDeep text-[#F9E8B2] border-gold/50';
+      div.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2 ${colors}`;
+      div.textContent = msg;
+      wrap.appendChild(div);
+      setTimeout(() => div.remove(), 2600);
+    }
+
+    function openConfirm(title, body, onOk) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalBody').textContent = body;
+      confirmCallback = onOk;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // AUDIO CHIME (Web Audio API — zero external sound files)
+    // =========================================================================
+    function playChime(type = 'end') {
+      if (state.soundMuted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        const notes = type === 'win' ? [523.25, 659.25, 783.99, 1046.5] : type === 'tick' ? [880] : [587.33, 440, 587.33];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type === 'win' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.001, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.48);
+        });
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // SCORE CALCULATION HELPERS
+    // =========================================================================
+    function activeR2Keys() {
+      const base = ['r2_s1', 'r2_s2', 'r2_s3', 'r2_s4'];
+      if (state.enableSub5) base.push('r2_s5');
+      return base;
+    }
+
+    function allMetricKeys() {
+      return ['r1', ...activeR2Keys(), 'r3', 'r4'];
+    }
+
+    function activeMetricKey() {
+      return state.activeRound === 'r2' ? state.activeSubRound : state.activeRound;
+    }
+
+    function getJudgeScore(judgeId, candId, metricKey) {
+      const v = state.scores?.[judgeId]?.[candId]?.[metricKey];
+      return (v === undefined || v === null || Number.isNaN(Number(v))) ? null : Number(v);
+    }
+
+    function setJudgeScore(judgeId, candId, metricKey, val) {
+      if (!state.scores[judgeId]) state.scores[judgeId] = {};
+      if (!state.scores[judgeId][candId]) state.scores[judgeId][candId] = {};
+      if (val === null || val === '') {
+        delete state.scores[judgeId][candId][metricKey];
+      } else {
+        const max = Number(state.maxMarks[metricKey] || 10);
+        const clamped = Math.max(0, Math.min(max, Number(val)));
+        state.scores[judgeId][candId][metricKey] = Math.round(clamped * 2) / 2;
+      }
+      saveState();
+    }
+
+    function getJudgeNote(judgeId, candId, metricKey) {
+      return state.notes?.[judgeId]?.[candId]?.[metricKey] || '';
+    }
+
+    function setJudgeNote(judgeId, candId, metricKey, text) {
+      if (!state.notes[judgeId]) state.notes[judgeId] = {};
+      if (!state.notes[judgeId][candId]) state.notes[judgeId][candId] = {};
+      state.notes[judgeId][candId][metricKey] = text;
+      saveState();
+    }
+
+    function getMetricAgg(candId, metricKey) {
+      const vals = [];
+      state.judges.forEach(j => {
+        const s = getJudgeScore(j.id, candId, metricKey);
+        if (s !== null) vals.push(s);
+      });
+      if (!vals.length) return null;
+      const sum = vals.reduce((a, b) => a + b, 0);
+      return state.aggMode === 'sum' ? sum : (sum / vals.length);
+    }
+
+    function getRoundTotal(candId, roundKey) {
+      if (roundKey === 'r2') {
+        const keys = activeR2Keys();
+        let hasAny = false;
+        let total = 0;
+        keys.forEach(k => {
+          const v = getMetricAgg(candId, k);
+          if (v !== null) { hasAny = true; total += v; }
+        });
+        return hasAny ? total : null;
+      }
+      return getMetricAgg(candId, roundKey);
+    }
+
+    function getRoundMax(roundKey) {
+      const mult = state.aggMode === 'sum' ? Math.max(1, state.judges.length) : 1;
+      if (roundKey === 'r2') {
+        return activeR2Keys().reduce((s, k) => s + Number(state.maxMarks[k] || 0), 0) * mult;
+      }
+      return Number(state.maxMarks[roundKey] || 0) * mult;
+    }
+
+    function getGrandMax() {
+      return getRoundMax('r1') + getRoundMax('r2') + getRoundMax('r3') + getRoundMax('r4');
+    }
+
+    function getCandidateStats(candId) {
+      const r1 = getRoundTotal(candId, 'r1');
+      const r2 = getRoundTotal(candId, 'r2');
+      const r3 = getRoundTotal(candId, 'r3');
+      const r4 = getRoundTotal(candId, 'r4');
+      const total = (r1 || 0) + (r2 || 0) + (r3 || 0) + (r4 || 0);
+      const keys = allMetricKeys();
+      const scoredCount = keys.filter(k => getMetricAgg(candId, k) !== null).length;
+      return { r1, r2, r3, r4, total, scoredCount, totalKeys: keys.length };
+    }
+
+    function getRankedCandidates() {
+      const rows = CANDIDATES.map(c => ({ ...c, stats: getCandidateStats(c.id) }));
+      rows.sort((a, b) => {
+        if (b.stats.total !== a.stats.total) return b.stats.total - a.stats.total;
+        if (b.stats.scoredCount !== a.stats.scoredCount) return b.stats.scoredCount - a.stats.scoredCount;
+        return a.id - b.id;
+      });
+      // Assign competition ranks (ties share same rank)
+      let currentRank = 1;
+      rows.forEach((r, idx) => {
+        if (idx > 0 && r.stats.total === rows[idx - 1].stats.total) {
+          r.rank = rows[idx - 1].rank;
+          r.isTie = true;
+          rows[idx - 1].isTie = true;
+        } else {
+          r.rank = idx + 1;
+          r.isTie = false;
+        }
+      });
+      return rows;
+    }
+
+    function fmtNum(v) {
+      if (v === null || v === undefined || Number.isNaN(v)) return '—';
+      return Number.isInteger(v) ? String(v) : v.toFixed(1).replace(/\.0$/, '');
+    }
+
+    // =========================================================================
+    // I18N & HEADER STATS
+    // =========================================================================
+    function applyLanguage() {
+      const isEn = state.lang === 'en';
+      document.documentElement.lang = isEn ? 'en' : 'ar';
+      document.documentElement.dir = isEn ? 'ltr' : 'rtl';
+      const dict = I18N[state.lang];
+      document.getElementById('hdrTitle').textContent = dict.hdrTitle;
+      document.getElementById('hdrSubtitle').textContent = dict.hdrSubtitle;
+      document.getElementById('btnLangToggle').textContent = isEn ? 'عربي' : 'EN';
+      document.getElementById('btnDemoToggle').textContent = state.isDemo
+        ? (isEn ? 'Clear Demo' : 'مسح التجريبي')
+        : (isEn ? 'Load Demo' : 'تجربة سريعة');
+      document.getElementById('demoBadge').classList.toggle('hidden', !state.isDemo);
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.getElementById('iconSoundOn').classList.toggle('hidden', state.soundMuted);
+      document.getElementById('iconSoundOff').classList.toggle('hidden', !state.soundMuted);
+    }
+
+    function updateTopStats() {
+      const keys = allMetricKeys();
+      const totalCells = CANDIDATES.length * keys.length;
+      let filled = 0;
+      CANDIDATES.forEach(c => {
+        keys.forEach(k => { if (getMetricAgg(c.id, k) !== null) filled++; });
+      });
+      const pct = totalCells ? Math.round((filled / totalCells) * 100) : 0;
+      const ranked = getRankedCandidates();
+      const leader = ranked[0] && ranked[0].stats.total > 0 ? `${ranked[0].name} (${fmtNum(ranked[0].stats.total)})` : '—';
+
+      document.getElementById('statCandidatesVal').textContent = CANDIDATES.length;
+      document.getElementById('statMaxTotalVal').textContent = fmtNum(getGrandMax());
+      document.getElementById('statProgressVal').textContent = `${pct}%`;
+      document.getElementById('statLeaderVal').textContent = state.mysteryMode ? '•••' : leader;
+      document.getElementById('overallProgressBar').style.width = `${pct}%`;
+    }
+
+    // =========================================================================
+    // TAB SWITCHING
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState();
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tab;
+        btn.className = active
+          ? 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 bg-[#D4A843] text-obsidian shadow-sm'
+          : 'tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-emerald-100 hover:bg-white/10';
+      });
+      ['scoring', 'matrix', 'debate', 'leaderboard', 'schedule'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      applyLanguage();
+      updateTopStats();
+      if (state.activeTab === 'scoring') renderScoringView();
+      if (state.activeTab === 'matrix') renderMatrixView();
+      if (state.activeTab === 'debate') renderDebateView();
+      if (state.activeTab === 'leaderboard') renderLeaderboardView();
+      if (state.activeTab === 'schedule') renderScheduleSettingsView();
+    }
+
+    // =========================================================================
+    // TAB 1: LIVE SCORING RENDER
+    // =========================================================================
+    function renderScoringView() {
+      // Judge selector
+      const jSel = document.getElementById('judgeSelect');
+      jSel.innerHTML = state.judges.map(j => `<option value="${j.id}" ${j.id === state.activeJudgeId ? 'selected' : ''}>${escapeHtml(j.name)}</option>`).join('');
+
+      // Round pills
+      const roundsWrap = document.getElementById('roundPills');
+      roundsWrap.innerHTML = ['r1', 'r2', 'r3', 'r4'].map(rk => {
+        const meta = ROUND_META[rk];
+        const active = state.activeRound === rk;
+        const label = state.lang === 'ar' ? `${meta.shortAr}: ${meta.titleAr}` : `${meta.shortEn}: ${meta.titleEn}`;
+        return `<button type="button" data-round="${rk}" class="round-pill px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+          active
+            ? 'bg-emeraldDeep text-[#F9E8B2] border-emeraldDeep shadow-sm'
+            : 'bg-white text-espresso border-[#B88928]/30 hover:bg-goldSoft'
+        }">${label}</button>`;
+      }).join('');
+      roundsWrap.querySelectorAll('.round-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeRound = btn.getAttribute('data-round');
+          if (state.activeRound === 'r2' && state.activeSubRound === 'r2_s5' && !state.enableSub5) {
+            state.activeSubRound = 'r2_s1';
+          }
+          saveState();
+          renderScoringView();
+        });
+      });
+
+      // Sub-round pills for R2
+      const subWrap = document.getElementById('subRoundPillsWrap');
+      if (state.activeRound === 'r2') {
+        subWrap.classList.remove('hidden');
+        const visibleSubs = ROUND_META.r2.subRounds.filter(s => s.key !== 'r2_s5' || state.enableSub5);
+        subWrap.innerHTML = visibleSubs.map(sr => {
+          const active = state.activeSubRound === sr.key;
+          const lbl = state.lang === 'ar' ? sr.shortAr : sr.shortEn;
+          const mx = state.maxMarks[sr.key] || 10;
+          return `<button type="button" data-sub="${sr.key}" class="sub-pill px-3 py-1 rounded-full text-xs font-bold border transition ${
+            active
+              ? 'bg-gold text-white border-gold shadow-sm'
+              : 'bg-[#FAF6EE] text-espresso border-gold/30 hover:bg-goldSoft'
+          }">${lbl} <span class="font-num opacity-85">(${mx})</span></button>`;
+        }).join('');
+        subWrap.querySelectorAll('.sub-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeSubRound = btn.getAttribute('data-sub');
+            saveState();
+            renderScoringView();
+          });
+        });
+      } else {
+        subWrap.classList.add('hidden');
+      }
+
+      const mKey = activeMetricKey();
+      const maxScore = Number(state.maxMarks[mKey] || 10);
+
+      // Candidate strip
+      const strip = document.getElementById('candidateStrip');
+      let scoredInMetric = 0;
+      strip.innerHTML = CANDIDATES.map(c => {
+        const sc = getJudgeScore(state.activeJudgeId, c.id, mKey);
+        if (sc !== null) scoredInMetric++;
+        const active = c.id === state.activeCandidateId;
+        const firstWord = c.name.split(' ')[0];
+        return `<button type="button" data-cand-id="${c.id}" class="cand-chip shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition ${
+          active
+            ? 'bg-emeraldDeep text-[#F9E8B2] border-emeraldDeep shadow-md scale-[1.02]'
+            : sc !== null
+            ? 'bg-emeraldSoft/80 text-emeraldDeep border-emeraldDeep/25 hover:bg-emeraldSoft'
+            : 'bg-white text-espresso border-[#B88928]/25 hover:bg-goldSoft'
+        }">
+          <span class="font-num text-[11px] opacity-75">${c.id}.</span>
+          <span>${escapeHtml(firstWord)}</span>
+          ${sc !== null ? `<span class="font-num text-[10px] px-1.5 py-0.5 rounded-full ${active ? 'bg-[#D4A843] text-obsidian' : 'bg-emeraldDeep/10 text-emeraldDeep'}">${fmtNum(sc)}</span>` : ''}
+        </button>`;
+      }).join('');
+      document.getElementById('stripCountVal').textContent = `${scoredInMetric} / ${CANDIDATES.length}`;
+      strip.querySelectorAll('.cand-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeCandidateId = Number(btn.getAttribute('data-cand-id'));
+          saveState();
+          renderScoringView();
+        });
+      });
+
+      // Focus candidate info
+      const cand = CANDIDATES.find(c => c.id === state.activeCandidateId) || CANDIDATES[0];
+      const stats = getCandidateStats(cand.id);
+      const ranked = getRankedCandidates();
+      const myRankObj = ranked.find(r => r.id === cand.id);
+
+      document.getElementById('focusAvatar').textContent = cand.id;
+      document.getElementById('focusName').textContent = cand.name;
+      document.getElementById('focusCode').textContent = cand.code;
+      document.getElementById('focusCollege').textContent = cand.college;
+      const phoneEl = document.getElementById('focusPhone');
+      phoneEl.href = `tel:${cand.phone.replace(/\s+/g, '')}`;
+      phoneEl.innerHTML = `<span>📞</span><span>${escapeHtml(cand.phone)}</span>`;
+
+      document.getElementById('focusTotalScore').textContent = fmtNum(stats.total);
+      document.getElementById('focusRankBadge').textContent = stats.total > 0
+        ? (state.lang === 'ar' ? `الترتيب: #${myRankObj.rank}` : `Rank #${myRankObj.rank}`)
+        : (state.lang === 'ar' ? 'لم يقيّم بعد' : 'Not scored yet');
+
+      // Active round / sub-round labels & reference
+      const meta = ROUND_META[state.activeRound];
+      if (state.activeRound === 'r2') {
+        const sr = meta.subRounds.find(x => x.key === mKey) || meta.subRounds[0];
+        document.getElementById('focusRoundTag').textContent = state.lang === 'ar' ? `${meta.shortAr}: ${meta.titleAr}` : `${meta.shortEn}: ${meta.titleEn}`;
+        document.getElementById('focusRoundTitle').textContent = state.lang === 'ar' ? sr.titleAr : sr.titleEn;
+        document.getElementById('refTimeBadge').textContent = meta.time;
+        document.getElementById('refContent').innerHTML = sr.refAr;
+      } else {
+        document.getElementById('focusRoundTag').textContent = state.lang === 'ar' ? meta.shortAr : meta.shortEn;
+        document.getElementById('focusRoundTitle').textContent = state.lang === 'ar' ? meta.titleAr : meta.titleEn;
+        document.getElementById('refTimeBadge').textContent = meta.time;
+        document.getElementById('refContent').innerHTML = meta.refAr;
+      }
+
+      // Score inputs
+      const curVal = getJudgeScore(state.activeJudgeId, cand.id, mKey);
+      document.getElementById('focusMaxScore').textContent = maxScore;
+      document.getElementById('scoreInputDenom').textContent = `/${maxScore}`;
+      const numInput = document.getElementById('scoreNumberInput');
+      const slider = document.getElementById('scoreSlider');
+      numInput.max = maxScore;
+      slider.max = maxScore;
+      numInput.value = curVal === null ? '' : curVal;
+      slider.value = curVal === null ? 0 : curVal;
+
+      // Quick preset chips
+      const presetsWrap = document.getElementById('quickPresets');
+      const ratios = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+      const vals = [...new Set(ratios.map(r => Math.round(maxScore * r * 2) / 2))];
+      presetsWrap.innerHTML = vals.map(v => {
+        const isActive = curVal === v;
+        return `<button type="button" data-preset="${v}" class="preset-btn font-num px-3 py-1 rounded-lg text-xs font-bold border transition ${
+          isActive ? 'bg-emeraldDeep text-[#F9E8B2] border-emeraldDeep' : 'bg-white text-espresso border-gold/30 hover:bg-goldSoft'
+        }">${fmtNum(v)}</button>`;
+      }).join('');
+      presetsWrap.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.getAttribute('data-preset'));
+          setJudgeScore(state.activeJudgeId, cand.id, mKey, val);
+          renderScoringView();
+          updateTopStats();
+        });
+      });
+
+      // Multi-judge breakdown
+      const mj = document.getElementById('multiJudgeBreakdown');
+      if (state.judges.length > 1) {
+        mj.classList.remove('hidden');
+        const agg = getMetricAgg(cand.id, mKey);
+        mj.innerHTML = `<span class="font-bold text-emeraldDeep">${state.aggMode === 'sum' ? 'المجموع' : 'المتوسط'}: ${fmtNum(agg)}</span>` +
+          state.judges.map(j => {
+            const jv = getJudgeScore(j.id, cand.id, mKey);
+            return `<span class="px-2 py-0.5 rounded-lg bg-white border border-emeraldDeep/15">${escapeHtml(j.name)}: <strong class="font-num">${fmtNum(jv)}</strong></span>`;
+          }).join('');
+      } else {
+        mj.classList.add('hidden');
+      }
+
+      // Note
+      document.getElementById('judgeNoteInput').value = getJudgeNote(state.activeJudgeId, cand.id, mKey);
+
+      // Mini summary across all 4 rounds
+      document.getElementById('focusMiniSummary').innerHTML = ['r1', 'r2', 'r3', 'r4'].map(rk => {
+        const rt = getRoundTotal(cand.id, rk);
+        const rm = getRoundMax(rk);
+        const active = state.activeRound === rk;
+        return `<button type="button" data-jump-round="${rk}" class="mini-r-btn text-center rounded-xl border p-2 transition ${
+          active ? 'bg-goldSoft border-gold' : 'bg-[#FAF6EE] border-[#B88928]/20 hover:bg-goldSoft'
+        }">
+          <div class="text-[11px] font-bold text-inkMuted">${ROUND_META[rk].shortAr}</div>
+          <div class="font-num text-sm font-extrabold text-emeraldDeep">${fmtNum(rt)} <span class="text-[10px] font-normal text-inkMuted">/${rm}</span></div>
+        </button>`;
+      }).join('');
+      document.querySelectorAll('.mini-r-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.activeRound = b.getAttribute('data-jump-round');
+          saveState();
+          renderScoringView();
+        });
+      });
+    }
+
+    // =========================================================================
+    // TAB 2: FULL SCORE MATRIX
+    // =========================================================================
+    function renderMatrixView() {
+      const q = (document.getElementById('matrixSearch').value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('matrixSort').value;
+      const expand = state.expandR2Matrix;
+      document.getElementById('btnToggleR2Expand').textContent = expand ? 'طي أشواط الجولة 2' : 'عرض أشواط الجولة 2';
+
+      const r2Subs = activeR2Keys();
+      const thead = document.getElementById('matrixThead');
+      let headHtml = `<tr>
+        <th class="py-3 px-3 text-center w-12">#</th>
+        <th class="py-3 px-3 text-start min-w-[180px]">المتسابق</th>
+        <th class="py-3 px-2.5 text-center font-num">ج1 <span class="opacity-70">(/${getRoundMax('r1')})</span></th>`;
+      if (expand) {
+        r2Subs.forEach((k, idx) => {
+          headHtml += `<th class="py-3 px-2 text-center font-num bg-emeraldMid/70">ج2·ش${idx + 1}<br/><span class="text-[10px] opacity-75">/${state.maxMarks[k]}</span></th>`;
+        });
+      }
+      headHtml += `<th class="py-3 px-2.5 text-center font-num">ج2 <span class="opacity-70">(/${getRoundMax('r2')})</span></th>
+        <th class="py-3 px-2.5 text-center font-num">ج3 <span class="opacity-70">(/${getRoundMax('r3')})</span></th>
+        <th class="py-3 px-2.5 text-center font-num">ج4 <span class="opacity-70">(/${getRoundMax('r4')})</span></th>
+        <th class="py-3 px-3 text-center font-num bg-[#0D281E]">المجموع <span class="opacity-75">(/${getGrandMax()})</span></th>
+        <th class="py-3 px-2.5 text-center w-16">الترتيب</th>
+      </tr>`;
+      thead.innerHTML = headHtml;
+
+      const ranked = getRankedCandidates();
+      let list = ranked.filter(c => {
+        if (!q) return true;
+        return c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || c.college.toLowerCase().includes(q);
+      });
+
+      if (sortBy === 'order') list.sort((a, b) => a.id - b.id);
+      else if (sortBy === 'total_desc') list.sort((a, b) => b.stats.total - a.stats.total);
+      else if (sortBy === 'r1_desc') list.sort((a, b) => (b.stats.r1 || -1) - (a.stats.r1 || -1));
+      else if (sortBy === 'r2_desc') list.sort((a, b) => (b.stats.r2 || -1) - (a.stats.r2 || -1));
+      else if (sortBy === 'r3_desc') list.sort((a, b) => (b.stats.r3 || -1) - (a.stats.r3 || -1));
+      else if (sortBy === 'r4_desc') list.sort((a, b) => (b.stats.r4 || -1) - (a.stats.r4 || -1));
+
+      const cellColor = (val, max) => {
+        if (val === null || !max) return 'text-gray-400 hover:bg-goldSoft/60';
+        const pct = val / max;
+        if (pct >= 0.85) return 'bg-emerald-50 text-emerald-900 font-bold hover:bg-emerald-100';
+        if (pct >= 0.65) return 'bg-amber-50/70 text-amber-900 font-semibold hover:bg-amber-100';
+        return 'bg-rose-50/60 text-rose-800 hover:bg-rose-100';
+      };
+
+      const tbody = document.getElementById('matrixTbody');
+      tbody.innerHTML = list.map(c => {
+        const s = c.stats;
+        let subCells = '';
+        if (expand) {
+          r2Subs.forEach(k => {
+            const v = getMetricAgg(c.id, k);
+            subCells += `<td data-edit-cand="${c.id}" data-edit-round="r2" data-edit-sub="${k}" class="matrix-cell py-2.5 px-2 text-center font-num text-xs cursor-pointer transition ${cellColor(v, state.maxMarks[k])}">${fmtNum(v)}</td>`;
+          });
+        }
+        return `<tr class="hover:bg-[#FAF6EE]/80 transition">
+          <td class="py-2.5 px-3 text-center font-num text-xs text-inkMuted">${c.id}</td>
+          <td class="py-2.5 px-3">
+            <div class="font-bold text-espresso text-xs sm:text-sm">${escapeHtml(c.name)}</div>
+            <div class="text-[11px] text-inkMuted flex items-center gap-1.5">
+              <span class="font-num text-gold font-semibold">${c.code}</span>
+              <span class="truncate max-w-[160px]">${escapeHtml(c.college)}</span>
+            </div>
+          </td>
+          <td data-edit-cand="${c.id}" data-edit-round="r1" class="matrix-cell py-2.5 px-2.5 text-center font-num cursor-pointer transition ${cellColor(s.r1, getRoundMax('r1'))}">${fmtNum(s.r1)}</td>
+          ${subCells}
+          <td data-edit-cand="${c.id}" data-edit-round="r2" data-edit-sub="r2_s1" class="matrix-cell py-2.5 px-2.5 text-center font-num cursor-pointer transition ${cellColor(s.r2, getRoundMax('r2'))}">${fmtNum(s.r2)}</td>
+          <td data-edit-cand="${c.id}" data-edit-round="r3" class="matrix-cell py-2.5 px-2.5 text-center font-num cursor-pointer transition ${cellColor(s.r3, getRoundMax('r3'))}">${fmtNum(s.r3)}</td>
+          <td data-edit-cand="${c.id}" data-edit-round="r4" class="matrix-cell py-2.5 px-2.5 text-center font-num cursor-pointer transition ${cellColor(s.r4, getRoundMax('r4'))}">${fmtNum(s.r4)}</td>
+          <td class="py-2.5 px-3 text-center font-num font-extrabold text-emeraldDeep bg-[#F5EFE2]/60">${fmtNum(s.total)}</td>
+          <td class="py-2.5 px-2.5 text-center">
+            ${s.total > 0 ? `<span class="font-num text-xs font-extrabold px-2 py-0.5 rounded-full ${c.rank === 1 ? 'bg-amber-200 text-amber-900' : c.rank === 2 ? 'bg-slate-200 text-slate-800' : c.rank === 3 ? 'bg-orange-200 text-orange-900' : 'bg-emeraldSoft text-emeraldDeep'}">#${c.rank}</span>` : '<span class="text-xs text-gray-400">—</span>'}
+          </td>
+        </tr>`;
+      }).join('');
+
+      tbody.querySelectorAll('.matrix-cell').forEach(td => {
+        td.addEventListener('click', () => {
+          state.activeCandidateId = Number(td.getAttribute('data-edit-cand'));
+          state.activeRound = td.getAttribute('data-edit-round');
+          const sub = td.getAttribute('data-edit-sub');
+          if (sub) state.activeSubRound = sub;
+          switchTab('scoring');
+        });
+      });
+    }
+
+    // =========================================================================
+    // TAB 3: ROUND 4 DEBATE / TRIBES
+    // =========================================================================
+    function renderDebateView() {
+      document.querySelectorAll('.match-tab-btn').forEach(btn => {
+        const idx = Number(btn.getAttribute('data-match-select'));
+        const active = state.activeMatch === idx;
+        btn.className = active
+          ? 'match-tab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold border bg-emeraldDeep text-[#F9E8B2] border-emeraldDeep'
+          : 'match-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold border bg-white text-espresso border-[#B88928]/30 hover:bg-goldSoft';
+      });
+
+      const pair = state.activeMatch === 0 ? [0, 1] : [2, 3];
+      const maxR4 = Number(state.maxMarks.r4 || 20);
+      const arena = document.getElementById('debateArena');
+
+      arena.innerHTML = pair.map((tIdx, side) => {
+        const tribe = state.tribes[tIdx];
+        const members = tribe.memberIds.map(id => CANDIDATES.find(c => c.id === id)).filter(Boolean);
+        const tribeSum = members.reduce((s, m) => s + (getMetricAgg(m.id, 'r4') || 0), 0);
+        const accent = side === 0 ? 'from-emeraldDeep to-emeraldMid' : 'from-[#6B421A] to-[#9E6B24]';
+        return `<div class="card-manuscript rounded-2xl overflow-hidden">
+          <div class="bg-gradient-to-r ${accent} text-white px-5 py-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] opacity-80">الفئة ${tIdx + 1}</div>
+              <h3 class="font-poetry text-2xl font-bold text-[#F9E8B2]">${escapeHtml(tribe.name)}</h3>
+            </div>
+            <div class="text-end">
+              <div class="text-[10px] opacity-80">مجموع الفئة</div>
+              <div class="font-num text-2xl font-extrabold text-white">${fmtNum(tribeSum)}</div>
+            </div>
+          </div>
+          <div class="p-4 divide-y divide-[#B88928]/15">
+            ${members.map(m => {
+              const sc = getJudgeScore(state.activeJudgeId, m.id, 'r4');
+              return `<div class="py-3 flex items-center justify-between gap-3">
+                <div>
+                  <div class="font-bold text-espresso text-sm">${escapeHtml(m.name)}</div>
+                  <div class="text-[11px] text-inkMuted font-num">${m.code} • ${escapeHtml(m.college)}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <input type="number" min="0" max="${maxR4}" step="0.5" value="${sc === null ? '' : sc}" placeholder="—"
+                    data-debate-cand="${m.id}"
+                    class="debate-score-input w-20 text-center font-num font-extrabold text-emeraldDeep border border-gold/40 rounded-xl py-1.5 bg-[#FAF6EE] focus:outline-none focus:ring-2 focus:ring-gold/50" />
+                  <span class="font-num text-xs text-inkMuted">/${maxR4}</span>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }).join('');
+
+      arena.querySelectorAll('.debate-score-input').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const cid = Number(inp.getAttribute('data-debate-cand'));
+          setJudgeScore(state.activeJudgeId, cid, 'r4', inp.value === '' ? null : Number(inp.value));
+          renderDebateView();
+          updateTopStats();
+        });
+      });
+
+      // Tribes Manager Grid
+      const grid = document.getElementById('tribesManagerGrid');
+      grid.innerHTML = state.tribes.map((tribe, tIdx) => {
+        return `<div class="rounded-xl border border-[#B88928]/25 bg-[#FAF6EE] p-3 space-y-2.5">
+          <input type="text" value="${escapeHtml(tribe.name)}" data-tribe-rename="${tIdx}" class="tribe-rename w-full rounded-lg border border-gold/30 bg-white px-2.5 py-1.5 text-xs font-extrabold text-emeraldDeep focus:outline-none focus:ring-2 focus:ring-gold/40" />
+          <div class="space-y-1.5">
+            ${tribe.memberIds.map(cid => {
+              const cand = CANDIDATES.find(c => c.id === cid);
+              if (!cand) return '';
+              return `<div class="flex items-center justify-between gap-1.5 bg-white rounded-lg px-2 py-1 border border-[#B88928]/15 text-[11px]">
+                <span class="font-semibold text-espresso truncate">${cand.id}. ${escapeHtml(cand.name)}</span>
+                <select data-move-cand="${cand.id}" data-from-tribe="${tIdx}" class="tribe-move rounded border border-gold/30 bg-[#FAF6EE] text-[10px] font-bold text-emeraldDeep px-1 py-0.5">
+                  ${state.tribes.map((tt, idx) => `<option value="${idx}" ${idx === tIdx ? 'selected' : ''}>ف${idx + 1}</option>`).join('')}
+                </select>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }).join('');
+
+      grid.querySelectorAll('.tribe-rename').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const idx = Number(inp.getAttribute('data-tribe-rename'));
+          state.tribes[idx].name = inp.value.trim() || `فئة ${idx + 1}`;
+          saveState();
+          renderDebateView();
+        });
+      });
+
+      grid.querySelectorAll('.tribe-move').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const cid = Number(sel.getAttribute('data-move-cand'));
+          const fromIdx = Number(sel.getAttribute('data-from-tribe'));
+          const toIdx = Number(sel.value);
+          if (fromIdx === toIdx) return;
+          state.tribes[fromIdx].memberIds = state.tribes[fromIdx].memberIds.filter(id => id !== cid);
+          state.tribes[toIdx].memberIds.push(cid);
+          saveState();
+          renderDebateView();
+          showToast('تم نقل الشاعر إلى الفئة الجديدة');
+        });
+      });
+    }
+
+    // =========================================================================
+    // TAB 4: LEADERBOARD & WINNERS CEREMONY
+    // =========================================================================
+    function renderLeaderboardView() {
+      const ranked = getRankedCandidates();
+      const top3 = [ranked[1], ranked[0], ranked[2]]; // Silver, Gold, Bronze visual order
+      const mystery = state.mysteryMode;
+      document.getElementById('btnMysteryToggle').textContent = mystery ? '👁️ إظهار الأسماء' : '🙈 إخفاء الأسماء للعرض';
+
+      const podiumStyles = [
+        { pos: 2, medal: '🥈', label: 'المركز الثاني', grad: 'from-slate-100 to-slate-200', border: 'border-slate-300', badge: 'bg-slate-700 text-white', height: 'md:min-h-[210px]' },
+        { pos: 1, medal: '🥇', label: 'فارس سُوقُ عُكَاظ', grad: 'from-[#FFF6DB] via-[#FCEBB6] to-[#F1CE6F]', border: 'border-[#C19129]', badge: 'bg-emeraldDeep text-[#F9E8B2]', height: 'md:min-h-[255px]' },
+        { pos: 3, medal: '🥉', label: 'المركز الثالث', grad: 'from-orange-50 to-orange-100', border: 'border-orange-300', badge: 'bg-orange-800 text-white', height: 'md:min-h-[195px]' }
+      ];
+
+      document.getElementById('podiumGrid').innerHTML = top3.map((c, i) => {
+        const st = podiumStyles[i];
+        if (!c || c.stats.total === 0) {
+          return `<div class="rounded-3xl border border-dashed border-[#B88928]/35 bg-white/60 p-6 text-center ${st.height} flex flex-col items-center justify-center">
+            <div class="text-4xl opacity-40 mb-2">${st.medal}</div>
+            <div class="text-xs font-bold text-inkMuted">${st.label}</div>
+            <div class="text-xs text-gray-400 mt-1">بانتظار الدرجات</div>
+          </div>`;
+        }
+        return `<div class="podium-shine rounded-3xl bg-gradient-to-b ${st.grad} border-2 ${st.border} p-5 text-center shadow-lg ${st.height} flex flex-col items-center justify-center gap-2 ${st.pos === 1 ? 'md:order-2 order-1' : st.pos === 2 ? 'md:order-1 order-2' : 'order-3'}">
+          <div class="text-4xl sm:text-5xl">${st.medal}</div>
+          <span class="text-[11px] font-extrabold px-3 py-0.5 rounded-full ${st.badge}">${st.label}${c.isTie ? ' (تعادل)' : ''}</span>
+          <div class="${mystery ? 'winner-mystery' : 'winner-revealed'}">
+            <h3 class="font-poetry text-2xl sm:text-3xl font-bold text-espresso leading-snug">${escapeHtml(c.name)}</h3>
+            <p class="text-xs text-inkMuted">${escapeHtml(c.college)}</p>
+            <div class="font-num text-[11px] text-emeraldMid font-bold mt-0.5">${c.code}</div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-black/10 w-full flex items-center justify-center gap-1.5">
+            <span class="font-num text-3xl font-extrabold text-emeraldDeep">${mystery ? '??' : fmtNum(c.stats.total)}</span>
+            <span class="font-num text-xs font-semibold text-inkMuted">/ ${fmtNum(getGrandMax())}</span>
+          </div>
+        </div>`;
+      }).join('');
+
+      // Round Champions
+      const champWrap = document.getElementById('roundChampionsGrid');
+      champWrap.innerHTML = ['r1', 'r2', 'r3', 'r4'].map(rk => {
+        const sorted = [...CANDIDATES].map(c => ({ c, val: getRoundTotal(c.id, rk) })).filter(x => x.val !== null).sort((a, b) => b.val - a.val);
+        const top = sorted[0];
+        return `<div class="rounded-xl border border-[#B88928]/25 bg-[#FAF6EE] p-3.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-bold text-gold">${ROUND_META[rk].shortAr}: ${ROUND_META[rk].titleAr}</div>
+            <div class="font-bold text-sm text-espresso mt-0.5 ${mystery ? 'winner-mystery' : 'winner-revealed'}">${top ? escapeHtml(top.c.name) : '—'}</div>
+          </div>
+          <div class="font-num text-lg font-extrabold text-emeraldDeep bg-white border border-gold/25 rounded-xl px-2.5 py-1">
+            ${top ? (mystery ? '??' : fmtNum(top.val)) : '—'}
+          </div>
+        </div>`;
+      }).join('');
+
+      // Chart.js Stacked Horizontal/Vertical Bar Chart (Top 10)
+      renderLeaderboardChart(ranked.slice(0, 10));
+
+      // Ranked Table
+      const q = (document.getElementById('lbSearch').value || '').trim().toLowerCase();
+      const filtered = ranked.filter(c => !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || c.college.toLowerCase().includes(q));
+      document.getElementById('leaderboardTbody').innerHTML = filtered.map(c => {
+        const s = c.stats;
+        const pct = Math.round((s.scoredCount / s.totalKeys) * 100);
+        return `<tr class="hover:bg-[#FAF6EE]/90 transition ${c.rank <= 3 && s.total > 0 ? 'bg-goldSoft/40' : ''}">
+          <td class="py-3 px-3 text-center">
+            ${s.total > 0
+              ? `<span class="font-num text-xs font-extrabold px-2.5 py-1 rounded-full ${c.rank === 1 ? 'bg-amber-300 text-amber-950' : c.rank === 2 ? 'bg-slate-200 text-slate-800' : c.rank === 3 ? 'bg-orange-200 text-orange-900' : 'bg-emeraldSoft text-emeraldDeep'}">${c.rank === 1 ? '🥇' : c.rank === 2 ? '🥈' : c.rank === 3 ? '🥉' : '#' + c.rank}</span>`
+              : '<span class="text-xs text-gray-400">—</span>'}
+          </td>
+          <td class="py-3 px-3 ${mystery ? 'winner-mystery' : 'winner-revealed'}">
+            <div class="font-bold text-espresso">${escapeHtml(c.name)} ${c.isTie && s.total > 0 ? '<span class="text-[10px] text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">تعادل</span>' : ''}</div>
+            <div class="font-num text-[11px] text-gold font-semibold">${c.code}</div>
+          </td>
+          <td class="py-3 px-3 text-xs text-inkMuted ${mystery ? 'winner-mystery' : 'winner-revealed'}">${escapeHtml(c.college)}</td>
+          <td class="py-3 px-3 text-center font-num text-xs">${mystery ? '•' : fmtNum(s.r1)}</td>
+          <td class="py-3 px-3 text-center font-num text-xs">${mystery ? '•' : fmtNum(s.r2)}</td>
+          <td class="py-3 px-3 text-center font-num text-xs">${mystery ? '•' : fmtNum(s.r3)}</td>
+          <td class="py-3 px-3 text-center font-num text-xs">${mystery ? '•' : fmtNum(s.r4)}</td>
+          <td class="py-3 px-3 text-center font-num font-extrabold text-emeraldDeep">${mystery ? '??' : fmtNum(s.total)}</td>
+          <td class="py-3 px-3 text-center">
+            <div class="flex items-center justify-center gap-1.5">
+              <div class="w-12 h-1.5 rounded-full bg-[#E5DAC5] overflow-hidden"><div class="h-full bg-emeraldDeep" style="width:${pct}%"></div></div>
+              <span class="font-num text-[11px] text-inkMuted">${s.scoredCount}/${s.totalKeys}</span>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderLeaderboardChart(topList) {
+      const ctx = document.getElementById('leaderboardChart');
+      if (!ctx || typeof Chart === 'undefined') return;
+      if (lbChart) lbChart.destroy();
+      const mystery = state.mysteryMode;
+      lbChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: topList.map(c => mystery ? c.code : c.name.split(' ').slice(0, 2).join(' ')),
+          datasets: [
+            { label: ROUND_META.r1.shortAr, data: topList.map(c => c.stats.r1 || 0), backgroundColor: '#12372A', borderRadius: 4 },
+            { label: ROUND_META.r2.shortAr, data: topList.map(c => c.stats.r2 || 0), backgroundColor: '#2B6E54', borderRadius: 4 },
+            { label: ROUND_META.r3.shortAr, data: topList.map(c => c.stats.r3 || 0), backgroundColor: '#C19129', borderRadius: 4 },
+            { label: ROUND_META.r4.shortAr, data: topList.map(c => c.stats.r4 || 0), backgroundColor: '#E5C66F', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { font: { family: 'Cairo, Inter, sans-serif', weight: '600' } } },
+            tooltip: { enabled: !mystery }
+          },
+          scales: {
+            x: { stacked: true, ticks: { font: { family: 'Cairo, Inter, sans-serif', size: 11 } }, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, max: Math.max(10, getGrandMax()), grid: { color: 'rgba(184,137,40,0.12)' } }
+          }
+        }
+      });
+    }
+
+    function launchConfetti() {
+      if (typeof confetti !== 'function') return;
+      const colors = ['#D4A843', '#12372A', '#F7E7B8', '#2B6E54'];
+      confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 }, colors });
+      setTimeout(() => {
+        confetti({ particleCount: 60, angle: 60, spread: 60, origin: { x: 0.1, y: 0.65 }, colors });
+        confetti({ particleCount: 60, angle: 120, spread: 60, origin: { x: 0.9, y: 0.65 }, colors });
+      }, 280);
+    }
+
+    // =========================================================================
+    // TAB 5: SCHEDULE & SETTINGS
+    // =========================================================================
+    function renderScheduleSettingsView() {
+      // Official schedule list
+      document.getElementById('officialScheduleList').innerHTML = OFFICIAL_SCHEDULE.map(item => `
+        <div class="flex items-start gap-3 p-3 rounded-xl border ${item.scored ? 'bg-[#FAF6EE] border-gold/30' : 'bg-white border-gray-200'}">
+          <div class="font-num text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0 ${item.scored ? 'bg-emeraldDeep text-[#F9E8B2]' : 'bg-gray-100 text-gray-600'}">${item.time}</div>
+          <div>
+            <div class="font-bold text-sm text-espresso flex items-center gap-1.5">
+              <span>${escapeHtml(item.title)}</span>
+              ${item.scored ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-goldSoft text-gold border border-gold/30">مقيّمة</span>' : ''}
+            </div>
+            <p class="text-xs text-inkMuted mt-0.5 leading-relaxed">${escapeHtml(item.desc)}</p>
+          </div>
+        </div>
+      `).join('');
+
+      // Judges list
+      document.getElementById('aggModeSelect').value = state.aggMode;
+      document.getElementById('judgesListEl').innerHTML = state.judges.map((j, idx) => `
+        <div class="flex items-center gap-2">
+          <span class="font-num text-xs font-bold text-inkMuted w-5">${idx + 1}.</span>
+          <input type="text" value="${escapeHtml(j.name)}" data-judge-rename="${j.id}" class="judge-rename-inp flex-1 rounded-xl border border-[#B88928]/30 bg-white px-3 py-1.5 text-xs sm:text-sm font-semibold text-espresso focus:outline-none focus:ring-2 focus:ring-gold/40" />
+          ${state.judges.length > 1 ? `<button type="button" data-judge-del="${j.id}" class="judge-del-btn px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100">حذف</button>` : ''}
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.judge-rename-inp').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const jid = inp.getAttribute('data-judge-rename');
+          const j = state.judges.find(x => x.id === jid);
+          if (j && inp.value.trim()) {
+            j.name = inp.value.trim();
+            saveState();
+            showToast('تم تحديث اسم المحكم');
+          }
+        });
+      });
+
+      document.querySelectorAll('.judge-del-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const jid = btn.getAttribute('data-judge-del');
+          if (state.judges.length <= 1) return;
+          openConfirm('حذف المحكم', 'سيتم حذف هذا المحكم ودرجاته المسجلة. هل أنت متأكد؟', () => {
+            state.judges = state.judges.filter(x => x.id !== jid);
+            delete state.scores[jid];
+            delete state.notes[jid];
+            if (state.activeJudgeId === jid) state.activeJudgeId = state.judges[0].id;
+            saveState();
+            renderCurrentTab();
+          });
+        });
+      });
+
+      // Max marks form
+      document.getElementById('settingsTotalBadge').textContent = `المجموع: ${fmtNum(getGrandMax())}`;
+      document.getElementById('toggleSub5').checked = state.enableSub5;
+      const fields = [
+        { key: 'r1', label: 'الجولة 1: قرض القصيدة' },
+        { key: 'r2_s1', label: 'الجولة 2 — الشوط 1: ابتكار المطلع' },
+        { key: 'r2_s2', label: 'الجولة 2 — الشوط 2: الترجمة الشعرية' },
+        { key: 'r2_s3', label: 'الجولة 2 — الشوط 3: إكمال عجز البيت' },
+        { key: 'r2_s4', label: 'الجولة 2 — الشوط 4: التوظيف البلاغي' },
+        ...(state.enableSub5 ? [{ key: 'r2_s5', label: 'الجولة 2 — الشوط 5: إضافي / ارتجال' }] : []),
+        { key: 'r3', label: 'الجولة 3: المعارضة الشعرية' },
+        { key: 'r4', label: 'الجولة 4: المناظرة الهجائية' }
+      ];
+      document.getElementById('maxMarksForm').innerHTML = fields.map(f => `
+        <div class="flex items-center justify-between gap-2 text-xs sm:text-sm">
+          <span class="text-espresso font-medium">${f.label}</span>
+          <input type="number" min="1" max="100" step="1" value="${state.maxMarks[f.key]}" data-max-key="${f.key}" class="max-mark-inp w-20 text-center font-num font-bold rounded-xl border border-gold/40 bg-[#FAF6EE] py-1 focus:outline-none focus:ring-2 focus:ring-gold/50" />
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.max-mark-inp').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const k = inp.getAttribute('data-max-key');
+          const v = Math.max(1, Math.min(100, Number(inp.value) || 10));
+          state.maxMarks[k] = v;
+          saveState();
+          renderScheduleSettingsView();
+          updateTopStats();
+        });
+      });
+    }
+
+    // =========================================================================
+    // DEMO DATA, EXPORT / IMPORT
+    // =========================================================================
+    function toggleDemoData() {
+      if (state.isDemo) {
+        openConfirm('مسح البيانات التجريبية', 'هل تريد مسح جميع الدرجات التجريبية والبدء بنتائج فارغة؟', () => {
+          state.scores = {};
+          state.notes = {};
+          state.judges.forEach(j => { state.scores[j.id] = {}; state.notes[j.id] = {}; });
+          state.isDemo = false;
+          saveState();
+          renderCurrentTab();
+          showToast('تم مسح الدرجات التجريبية — جاهز للتحكيم الحقيقي');
+        });
+        return;
+      }
+      // Populate realistic scores across all 16 candidates
+      const keys = allMetricKeys();
+      state.judges.forEach(j => {
+        if (!state.scores[j.id]) state.scores[j.id] = {};
+        CANDIDATES.forEach((c, idx) => {
+          state.scores[j.id][c.id] = {};
+          const skillBias = (Math.sin(idx * 1.7 + 0.5) + 1) * 0.14; // 0..0.28 spread
+          keys.forEach((k, kIdx) => {
+            const max = Number(state.maxMarks[k] || 10);
+            const jitter = ((Math.cos((idx + 1) * (kIdx + 2)) + 1) / 2) * 0.18;
+            const raw = max * (0.58 + skillBias + jitter);
+            state.scores[j.id][c.id][k] = Math.min(max, Math.round(raw * 2) / 2);
+          });
+        });
+      });
+      state.isDemo = true;
+      saveState();
+      renderCurrentTab();
+      showToast('تم تحميل بيانات تجريبية — يمكنك الآن استعراض الترتيب والفائزين!');
+    }
+
+    function exportCsv() {
+      const r2Keys = activeR2Keys();
+      const headers = ['#', 'Code', 'Name', 'College', 'Phone', 'R1', ...r2Keys.map((k, i) => `R2_S${i + 1}`), 'R2_Total', 'R3', 'R4', 'Grand_Total', 'Rank'];
+      const ranked = getRankedCandidates();
+      const rows = ranked.map(c => [
+        c.id, c.code, c.name, c.college, c.phone,
+        fmtNum(c.stats.r1),
+        ...r2Keys.map(k => fmtNum(getMetricAgg(c.id, k))),
+        fmtNum(c.stats.r2),
+        fmtNum(c.stats.r3),
+        fmtNum(c.stats.r4),
+        fmtNum(c.stats.total),
+        c.stats.total > 0 ? c.rank : ''
+      ]);
+      const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadBlob(csv, 'souq_okaz_scores.csv', 'text/csv;charset=utf-8;');
+      showToast('تم تصدير ملف CSV بنجاح');
+    }
+
+    function exportJson() {
+      downloadBlob(JSON.stringify(state, null, 2), 'souq_okaz_backup.json', 'application/json');
+      showToast('تم حفظ النسخة الاحتياطية JSON');
+    }
+
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // =========================================================================
+    // TIMERS
+    // =========================================================================
+    function formatClock(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function syncScoringTimerUI() {
+      document.getElementById('scoringTimerDisplay').textContent = formatClock(scoringTimer.seconds);
+      document.getElementById('btnTimerToggle').textContent = scoringTimer.running ? 'إيقاف مؤقت' : 'تشغيل';
+    }
+
+    function syncDebateTimerUI() {
+      document.getElementById('debateTimerDisplay').textContent = formatClock(debateTimer.seconds);
+      document.getElementById('debateTimerModeLabel').textContent = `مؤقت ${debateTimer.mode}`;
+      document.getElementById('btnDebateTimerToggle').textContent = debateTimer.running ? 'إيقاف مؤقت' : 'تشغيل';
+    }
+
+    // =========================================================================
+    // DEDICATED PDF / PRINT REPORT BUILDER (A4 Landscape, all 16 candidates)
+    // =========================================================================
+    function buildPdfHeader(title, subtitle) {
+      const judgeNames = state.judges.map(j => escapeHtml(j.name)).join('، ');
+      return `<div class="p-header">
+        <div>
+          <div style="font-family:'Amiri',serif;font-size:19pt;font-weight:700;color:#12372A;line-height:1.15;">${title}</div>
+          <div style="font-size:9pt;color:#5A5149;margin-top:2px;">${subtitle} • قسم اللغة العربية وآدابها، جامعة دار الهدى الإسلامية</div>
+        </div>
+        <div style="display:flex;gap:14px;font-size:9pt;white-space:nowrap;">
+          <span><strong>المحكم:</strong> ${title.includes('فارغ') ? '<span class="p-line"></span>' : judgeNames}</span>
+          <span><strong>التاريخ:</strong> <span class="p-line" style="min-width:75px;"></span></span>
+        </div>
+      </div>`;
+    }
+
+    function openPdfExport(mode) {
+      const area = document.getElementById('printArea');
+      const r2Subs = activeR2Keys();
+      const r2Names = { r2_s1: 'المطلع', r2_s2: 'ترجمة', r2_s3: 'إكمال', r2_s4: 'بلاغة', r2_s5: 'إضافي' };
+      const r2Max = getRoundMax('r2');
+      const grandMax = getGrandMax();
+      const isBlank = mode === 'blank';
+      const isWinners = mode === 'winners';
+      const rows = isBlank ? CANDIDATES.map(c => ({ ...c, stats: { r1: null, r2: null, r3: null, r4: null, total: 0 }, rank: c.id, isTie: false })) : getRankedCandidates();
+
+      let html = '';
+      if (isWinners) {
+        html += buildPdfHeader('سُوقُ عُكَاظ — التقرير النهائي وتكريم الفائزين', 'مهرجان الشعر والإبداع • النتائج النهائية المعتمدة');
+        const t1 = rows[0], t2 = rows[1], t3 = rows[2];
+        const card = (c, medal, label) => `<div class="p-card">
+          <div style="font-size:20pt;line-height:1.1;">${medal}</div>
+          <div style="font-size:8.5pt;font-weight:700;color:#B88928;margin-top:2px;">${label}</div>
+          <div style="font-family:'Amiri',serif;font-size:15pt;font-weight:700;color:#12372A;margin-top:2px;">${c ? escapeHtml(c.name) : '—'}</div>
+          <div style="font-size:8pt;color:#5A5149;">${c ? escapeHtml(c.college) + ' • ' + c.code : ''}</div>
+          <div style="font-size:13pt;font-weight:800;color:#12372A;margin-top:4px;font-family:'Inter',sans-serif;">${c && c.stats.total > 0 ? fmtNum(c.stats.total) + ' / ' + fmtNum(grandMax) : '—'}</div>
+        </div>`;
+        html += `<div class="p-podium">${card(t2, '🥈', 'المركز الثاني')}${card(t1, '🥇', 'المركز الأول — فارس سوق عكاظ')}${card(t3, '🥉', 'المركز الثالث')}</div>`;
+
+        html += `<table><thead><tr>
+          <th style="width:6%;">الترتيب</th>
+          <th style="width:10%;">الرمز</th>
+          <th style="width:19%;">اسم المتسابق</th>
+          <th style="width:23%;">الكلية / الجامعة</th>
+          <th style="width:8%;">ج1<br/>(/${getRoundMax('r1')})</th>
+          <th style="width:8%;">ج2<br/>(/${r2Max})</th>
+          <th style="width:8%;">ج3<br/>(/${getRoundMax('r3')})</th>
+          <th style="width:8%;">ج4<br/>(/${getRoundMax('r4')})</th>
+          <th style="width:10%;">المجموع<br/>(/${grandMax})</th>
+        </tr></thead><tbody>` +
+          rows.map(c => `<tr>
+            <td style="font-weight:700;">${c.stats.total > 0 ? c.rank : '—'}</td>
+            <td dir="ltr" style="font-family:'Inter',sans-serif;font-weight:600;color:#7C5B12;">${c.code}</td>
+            <td style="text-align:start;font-weight:700;padding-inline-start:6px;">${escapeHtml(c.name)}${c.isTie && c.stats.total > 0 ? ' (تعادل)' : ''}</td>
+            <td style="text-align:start;font-size:8.2pt;padding-inline-start:5px;">${escapeHtml(c.college)}</td>
+            <td style="font-family:'Inter',sans-serif;">${fmtNum(c.stats.r1)}</td>
+            <td style="font-family:'Inter',sans-serif;">${fmtNum(c.stats.r2)}</td>
+            <td style="font-family:'Inter',sans-serif;">${fmtNum(c.stats.r3)}</td>
+            <td style="font-family:'Inter',sans-serif;">${fmtNum(c.stats.r4)}</td>
+            <td style="font-family:'Inter',sans-serif;font-weight:800;color:#12372A;">${c.stats.total > 0 ? fmtNum(c.stats.total) : '—'}</td>
+          </tr>`).join('') + `</tbody></table>`;
+        html += `<div class="p-sig"><span>اعتماد رئيس لجنة التحكيم: <span class="p-line"></span></span><span>الختم / التوقيع: <span class="p-line"></span></span></div>`;
+      } else {
+        const title = isBlank ? 'سُوقُ عُكَاظ — كشف رصد الدرجات (فارغ)' : 'سُوقُ عُكَاظ — كشف الدرجات الحالية (شامل)';
+        html += buildPdfHeader(title, `مهرجان الشعر والإبداع • 16 متسابقاً • الدرجة العظمى: ${fmtNum(grandMax)}`);
+        html += `<table><thead><tr>
+          <th rowspan="2" style="width:3.5%;">#</th>
+          <th rowspan="2" style="width:8.5%;">الرمز</th>
+          <th rowspan="2" style="width:16%;">اسم المتسابق</th>
+          <th rowspan="2" style="width:18%;">الكلية / الجامعة</th>
+          <th rowspan="2" style="width:5.5%;">ج1<br/>قرض<br/>(/${getRoundMax('r1')})</th>
+          <th colspan="${r2Subs.length}">الجولة 2: نتف من الأبيات (/${r2Max})</th>
+          <th rowspan="2" style="width:5.8%;">ج3<br/>معارضة<br/>(/${getRoundMax('r3')})</th>
+          <th rowspan="2" style="width:5.8%;">ج4<br/>مناظرة<br/>(/${getRoundMax('r4')})</th>
+          <th rowspan="2" style="width:6.5%;">المجموع<br/>(/${grandMax})</th>
+          <th rowspan="2" style="width:${isBlank ? '7.4%' : '6.4%'};">${isBlank ? 'ملاحظة' : 'الترتيب'}</th>
+        </tr><tr class="subhead">` +
+          r2Subs.map(k => `<th>${r2Names[k] || k}<br/>(/${state.maxMarks[k]})</th>`).join('') +
+        `</tr></thead><tbody>` +
+          rows.map(c => `<tr style="height:22px;">
+            <td style="font-weight:700;color:#12372A;">${c.id}</td>
+            <td dir="ltr" style="font-family:'Inter',sans-serif;font-weight:700;font-size:8pt;color:#7C5B12;">${c.code}</td>
+            <td style="text-align:start;font-weight:700;padding-inline-start:6px;white-space:nowrap;">${escapeHtml(c.name)}</td>
+            <td style="text-align:start;font-size:7.8pt;padding-inline-start:5px;white-space:nowrap;overflow:hidden;">${escapeHtml(c.college)}</td>
+            <td style="font-family:'Inter',sans-serif;">${isBlank ? '' : fmtNum(c.stats.r1)}</td>
+            ${r2Subs.map(k => `<td style="font-family:'Inter',sans-serif;">${isBlank ? '' : fmtNum(getMetricAgg(c.id, k))}</td>`).join('')}
+            <td style="font-family:'Inter',sans-serif;">${isBlank ? '' : fmtNum(c.stats.r3)}</td>
+            <td style="font-family:'Inter',sans-serif;">${isBlank ? '' : fmtNum(c.stats.r4)}</td>
+            <td style="font-family:'Inter',sans-serif;font-weight:800;color:#12372A;">${isBlank ? '' : (c.stats.total > 0 ? fmtNum(c.stats.total) : '—')}</td>
+            <td style="font-family:'Inter',sans-serif;font-weight:700;">${isBlank ? '' : (c.stats.total > 0 ? '#' + c.rank : '—')}</td>
+          </tr>`).join('') + `</tbody></table>`;
+        html += `<div class="p-sig"><span style="font-size:8pt;color:#5A5149;">طريقة الاحتساب: ${state.aggMode === 'sum' ? 'المجموع' : 'المتوسط'} (${state.judges.length} محكم)</span><span>توقيع المحكم: <span class="p-line"></span></span></div>`;
+      }
+
+      area.innerHTML = html;
+      document.getElementById('pdfModal').classList.add('hidden');
+      setTimeout(() => window.print(), 120);
+    }
+
+    // =========================================================================
+    // EVENT BINDINGS
+    // =========================================================================
+    function initEvents() {
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      // Header buttons
+      document.getElementById('btnLangToggle').addEventListener('click', () => {
+        state.lang = state.lang === 'ar' ? 'en' : 'ar';
+        saveState();
+        renderCurrentTab();
+      });
+      document.getElementById('btnSoundToggle').addEventListener('click', () => {
+        state.soundMuted = !state.soundMuted;
+        saveState();
+        applyLanguage();
+      });
+      document.getElementById('btnDemoToggle').addEventListener('click', toggleDemoData);
+
+      // Judge select
+      document.getElementById('judgeSelect').addEventListener('change', e => {
+        state.activeJudgeId = e.target.value;
+        saveState();
+        renderCurrentTab();
+      });
+
+      // Score inputs
+      const commitScore = (val) => {
+        const mKey = activeMetricKey();
+        setJudgeScore(state.activeJudgeId, state.activeCandidateId, mKey, val);
+        const sc = getJudgeScore(state.activeJudgeId, state.activeCandidateId, mKey);
+        document.getElementById('scoreNumberInput').value = sc === null ? '' : sc;
+        document.getElementById('scoreSlider').value = sc === null ? 0 : sc;
+        updateTopStats();
+        renderScoringView();
+      };
+
+      document.getElementById('scoreNumberInput').addEventListener('change', e => {
+        commitScore(e.target.value === '' ? null : Number(e.target.value));
+      });
+      document.getElementById('scoreSlider').addEventListener('input', e => {
+        document.getElementById('scoreNumberInput').value = e.target.value;
+      });
+      document.getElementById('scoreSlider').addEventListener('change', e => {
+        commitScore(Number(e.target.value));
+      });
+      document.getElementById('btnScoreMinus').addEventListener('click', () => {
+        const mKey = activeMetricKey();
+        const cur = getJudgeScore(state.activeJudgeId, state.activeCandidateId, mKey) || 0;
+        commitScore(Math.max(0, cur - 0.5));
+      });
+      document.getElementById('btnScorePlus').addEventListener('click', () => {
+        const mKey = activeMetricKey();
+        const max = Number(state.maxMarks[mKey] || 10);
+        const cur = getJudgeScore(state.activeJudgeId, state.activeCandidateId, mKey) || 0;
+        commitScore(Math.min(max, cur + 0.5));
+      });
+      document.getElementById('btnClearOne').addEventListener('click', () => {
+        commitScore(null);
+        showToast('تم مسح درجة هذا المتسابق');
+      });
+      document.getElementById('judgeNoteInput').addEventListener('change', e => {
+        setJudgeNote(state.activeJudgeId, state.activeCandidateId, activeMetricKey(), e.target.value);
+      });
+
+      document.getElementById('btnPrevCand').addEventListener('click', () => {
+        const idx = CANDIDATES.findIndex(c => c.id === state.activeCandidateId);
+        state.activeCandidateId = CANDIDATES[(idx - 1 + CANDIDATES.length) % CANDIDATES.length].id;
+        saveState();
+        renderScoringView();
+      });
+
+      document.getElementById('btnSaveNext').addEventListener('click', () => {
+        const inpVal = document.getElementById('scoreNumberInput').value;
+        if (inpVal !== '') {
+          setJudgeScore(state.activeJudgeId, state.activeCandidateId, activeMetricKey(), Number(inpVal));
+        }
+        setJudgeNote(state.activeJudgeId, state.activeCandidateId, activeMetricKey(), document.getElementById('judgeNoteInput').value);
+        const idx = CANDIDATES.findIndex(c => c.id === state.activeCandidateId);
+        const nextCand = CANDIDATES[(idx + 1) % CANDIDATES.length];
+        state.activeCandidateId = nextCand.id;
+        saveState();
+        updateTopStats();
+        renderScoringView();
+        showToast(`تم الحفظ — الانتقال إلى: ${nextCand.name}`);
+      });
+
+      // Scoring Timer
+      document.querySelectorAll('.timer-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          clearInterval(scoringTimer.interval);
+          scoringTimer.running = false;
+          scoringTimer.seconds = Number(btn.getAttribute('data-timer-set'));
+          scoringTimer.defaultSec = scoringTimer.seconds;
+          syncScoringTimerUI();
+        });
+      });
+      document.getElementById('btnTimerToggle').addEventListener('click', () => {
+        if (scoringTimer.running) {
+          clearInterval(scoringTimer.interval);
+          scoringTimer.running = false;
+        } else {
+          scoringTimer.running = true;
+          scoringTimer.interval = setInterval(() => {
+            if (scoringTimer.seconds > 0) {
+              scoringTimer.seconds--;
+              if (scoringTimer.seconds <= 5 && scoringTimer.seconds > 0) playChime('tick');
+              syncScoringTimerUI();
+            } else {
+              clearInterval(scoringTimer.interval);
+              scoringTimer.running = false;
+              syncScoringTimerUI();
+              playChime('end');
+              showToast('انتهى وقت الجولة!', 'warn');
+            }
+          }, 1000);
+        }
+        syncScoringTimerUI();
+      });
+      document.getElementById('btnTimerReset').addEventListener('click', () => {
+        clearInterval(scoringTimer.interval);
+        scoringTimer.running = false;
+        scoringTimer.seconds = scoringTimer.defaultSec;
+        syncScoringTimerUI();
+      });
+
+      // Matrix events
+      document.getElementById('matrixSearch').addEventListener('input', renderMatrixView);
+      document.getElementById('matrixSort').addEventListener('change', renderMatrixView);
+      document.getElementById('btnToggleR2Expand').addEventListener('click', () => {
+        state.expandR2Matrix = !state.expandR2Matrix;
+        saveState();
+        renderMatrixView();
+      });
+      document.getElementById('btnMatrixExportCsv').addEventListener('click', exportCsv);
+
+      // Debate events
+      document.querySelectorAll('.match-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeMatch = Number(btn.getAttribute('data-match-select'));
+          saveState();
+          renderDebateView();
+        });
+      });
+      document.getElementById('btnShuffleTribes').addEventListener('click', () => {
+        const ids = CANDIDATES.map(c => c.id);
+        for (let i = ids.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+        for (let t = 0; t < 4; t++) {
+          state.tribes[t].memberIds = ids.slice(t * 4, t * 4 + 4);
+        }
+        saveState();
+        renderDebateView();
+        showToast('تم توزيع الشعراء عشوائياً على 4 فئات متوازنة!');
+      });
+
+      // Debate Timer
+      document.getElementById('btnDebatePrep10').addEventListener('click', () => {
+        clearInterval(debateTimer.interval);
+        debateTimer.running = false;
+        debateTimer.mode = 'التحضير (10 دقائق)';
+        debateTimer.seconds = 600;
+        debateTimer.defaultSec = 600;
+        syncDebateTimerUI();
+      });
+      document.getElementById('btnDebateRound30').addEventListener('click', () => {
+        clearInterval(debateTimer.interval);
+        debateTimer.running = false;
+        debateTimer.mode = 'المناظرة (30 دقيقة)';
+        debateTimer.seconds = 1800;
+        debateTimer.defaultSec = 1800;
+        syncDebateTimerUI();
+      });
+      document.getElementById('btnDebateTimerToggle').addEventListener('click', () => {
+        if (debateTimer.running) {
+          clearInterval(debateTimer.interval);
+          debateTimer.running = false;
+        } else {
+          debateTimer.running = true;
+          debateTimer.interval = setInterval(() => {
+            if (debateTimer.seconds > 0) {
+              debateTimer.seconds--;
+              if (debateTimer.seconds <= 5 && debateTimer.seconds > 0) playChime('tick');
+              syncDebateTimerUI();
+            } else {
+              clearInterval(debateTimer.interval);
+              debateTimer.running = false;
+              syncDebateTimerUI();
+              playChime('end');
+              showToast(`انتهى وقت ${debateTimer.mode}!`, 'warn');
+            }
+          }, 1000);
+        }
+        syncDebateTimerUI();
+      });
+      document.getElementById('btnDebateTimerReset').addEventListener('click', () => {
+        clearInterval(debateTimer.interval);
+        debateTimer.running = false;
+        debateTimer.seconds = debateTimer.defaultSec;
+        syncDebateTimerUI();
+      });
+
+      // Leaderboard events
+      document.getElementById('lbSearch').addEventListener('input', renderLeaderboardView);
+      document.getElementById('btnMysteryToggle').addEventListener('click', () => {
+        state.mysteryMode = !state.mysteryMode;
+        saveState();
+        updateTopStats();
+        renderLeaderboardView();
+      });
+      document.getElementById('btnRevealWinners').addEventListener('click', () => {
+        state.mysteryMode = false;
+        saveState();
+        updateTopStats();
+        renderLeaderboardView();
+        launchConfetti();
+        playChime('win');
+        showToast('🎉 مبروك لفرسان سُوقُ عُكَاظ!');
+      });
+      document.getElementById('btnPrintReport').addEventListener('click', () => document.getElementById('pdfModal').classList.remove('hidden'));
+      document.getElementById('btnOpenPdfModal').addEventListener('click', () => document.getElementById('pdfModal').classList.remove('hidden'));
+      document.getElementById('btnClosePdfModal').addEventListener('click', () => document.getElementById('pdfModal').classList.add('hidden'));
+      document.querySelectorAll('.pdf-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => openPdfExport(btn.getAttribute('data-pdf-mode')));
+      });
+
+      // Settings events
+      document.getElementById('aggModeSelect').addEventListener('change', e => {
+        state.aggMode = e.target.value;
+        saveState();
+        renderScheduleSettingsView();
+        updateTopStats();
+      });
+      document.getElementById('btnAddJudge').addEventListener('click', () => {
+        const inp = document.getElementById('newJudgeName');
+        const name = inp.value.trim();
+        if (!name) return;
+        const id = 'j' + Date.now();
+        state.judges.push({ id, name });
+        state.scores[id] = {};
+        state.notes[id] = {};
+        inp.value = '';
+        saveState();
+        renderScheduleSettingsView();
+        showToast(`تمت إضافة المحكم: ${name}`);
+      });
+      document.getElementById('toggleSub5').addEventListener('change', e => {
+        state.enableSub5 = e.target.checked;
+        if (!state.enableSub5 && state.activeSubRound === 'r2_s5') state.activeSubRound = 'r2_s1';
+        saveState();
+        renderScheduleSettingsView();
+        updateTopStats();
+      });
+      document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+      document.getElementById('btnExportJson').addEventListener('click', exportJson);
+      document.getElementById('btnPrintSettings').addEventListener('click', () => document.getElementById('pdfModal').classList.remove('hidden'));
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed || !parsed.scores) throw new Error('Invalid');
+            state = Object.assign(defaultState(), parsed);
+            saveState();
+            renderCurrentTab();
+            showToast('تم استيراد النسخة الاحتياطية بنجاح');
+          } catch (err) {
+            showToast('ملف JSON غير صالح', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+      document.getElementById('btnResetAllScores').addEventListener('click', () => {
+        openConfirm('مسح جميع الدرجات', 'هل أنت متأكد من حذف كافة الدرجات والملاحظات المسجلة؟ لا يمكن التراجع بعد الحذف.', () => {
+          state.scores = {};
+          state.notes = {};
+          state.judges.forEach(j => { state.scores[j.id] = {}; state.notes[j.id] = {}; });
+          state.isDemo = false;
+          saveState();
+          renderCurrentTab();
+          showToast('تم مسح جميع الدرجات');
+        });
+      });
+
+      // Confirm modal
+      document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+        confirmCallback = null;
+        document.getElementById('confirmModal').classList.add('hidden');
+      });
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        const cb = confirmCallback;
+        confirmCallback = null;
+        document.getElementById('confirmModal').classList.add('hidden');
+        if (typeof cb === 'function') cb();
+      });
+
+      // Keyboard shortcut: ArrowLeft/Right or Enter to quick navigate in Scoring tab? Keep gentle.
+      document.addEventListener('keydown', e => {
+        if (state.activeTab !== 'scoring') return;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          const isRtl = state.lang === 'ar';
+          const delta = (e.key === 'ArrowLeft') === isRtl ? 1 : -1;
+          const idx = CANDIDATES.findIndex(c => c.id === state.activeCandidateId);
+          state.activeCandidateId = CANDIDATES[(idx + delta + CANDIDATES.length) % CANDIDATES.length].id;
+          saveState();
+          renderScoringView();
+        }
+      });
+    }
+
+    // Boot
+    initEvents();
+    syncScoringTimerUI();
+    syncDebateTimerUI();
+    switchTab(state.activeTab || 'scoring');
+  </script>
+</body>
+</html>
