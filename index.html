@@ -265,6 +265,9 @@
           <button id="btnDemoToggle" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#D4A843]/20 hover:bg-[#D4A843]/35 text-[#F9E8B2] border border-[#D4A843]/40 transition">
             تجربة سريعة
           </button>
+          <button id="btnOpenScanModal" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-400/20 hover:bg-emerald-400/35 text-emerald-100 border border-emerald-300/40 transition flex items-center gap-1.5">
+            <span>📷</span><span data-i18n="btnScanSheet">مسح كشف</span>
+          </button>
           <button id="btnOpenPdfModal" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition flex items-center gap-1.5">
             <span>🖨️</span><span data-i18n="btnPdfExport">PDF</span>
           </button>
@@ -696,6 +699,106 @@
   <footer class="border-t border-[#B88928]/20 bg-[#F5EFE2]/70 py-3.5 px-4 text-center text-xs text-inkMuted no-print">
     <span>سُوقُ عُكَاظ — مهرجان الشعر والإبداع • قسم اللغة العربية وآدابها، جامعة دار الهدى الإسلامية</span>
   </footer>
+
+  <!-- AI MARKSHEET SCANNER MODAL -->
+  <div id="scanModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print overflow-y-auto">
+    <div class="card-manuscript rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+      <!-- Header -->
+      <div class="px-5 py-4 bg-gradient-to-r from-emeraldDeep to-emeraldMid text-white flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold flex items-center gap-2 text-[#F9E8B2]"><span>📷</span><span>قراءة كشف الدرجات تلقائياً (AI Scanner)</span></h3>
+          <p class="text-[11px] sm:text-xs text-emerald-100/85 mt-0.5">ارفع صورة كشف الدرجات المعبّأ يدوياً لقراءة جميع أرقام الـ 16 متسابقاً ومراجعتها قبل إضافتها تلقائياً للنتائج.</p>
+        </div>
+        <button id="btnCloseScanModal" type="button" class="text-white/80 hover:text-white text-2xl font-bold leading-none px-1.5">×</button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-4 sm:p-5 overflow-y-auto scrollbar-thin space-y-4 flex-1">
+        <!-- Controls row -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="bg-[#FAF6EE] border border-[#B88928]/25 rounded-2xl p-3 space-y-1.5">
+            <label for="scanJudgeSelect" class="block text-xs font-bold text-emeraldDeep">المحكم صاحب هذا الكشف</label>
+            <select id="scanJudgeSelect" class="w-full rounded-xl border border-[#B88928]/35 bg-white px-2.5 py-1.5 text-xs font-bold text-espresso focus:outline-none"></select>
+            <input id="scanNewJudgeName" type="text" placeholder="أو اكتب اسم محكم جديد..." class="w-full rounded-xl border border-[#B88928]/25 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-gold/40" />
+          </div>
+
+          <div class="bg-[#FAF6EE] border border-[#B88928]/25 rounded-2xl p-3 space-y-1.5">
+            <label for="scanApiKeyInput" class="block text-xs font-bold text-emeraldDeep">مفتاح Gemini API (للقراءة الذكية)</label>
+            <div class="flex gap-1.5">
+              <input id="scanApiKeyInput" type="password" dir="ltr" placeholder="AIza..." class="flex-1 rounded-xl border border-[#B88928]/35 bg-white px-2.5 py-1.5 text-xs font-num focus:outline-none focus:ring-2 focus:ring-gold/40" />
+              <button id="btnToggleApiKeyVis" type="button" title="إظهار/إخفاء" class="px-2.5 rounded-xl bg-white border border-[#B88928]/30 text-xs">👁️</button>
+            </div>
+            <p class="text-[10px] text-inkMuted">يُحفظ داخل متصفحك فقط ولا يُرسل لأي جهة أخرى.</p>
+          </div>
+
+          <div class="bg-[#FAF6EE] border border-[#B88928]/25 rounded-2xl p-3 flex flex-col justify-between gap-2">
+            <label class="block text-xs font-bold text-emeraldDeep">صورة الكشف بعد التحكيم</label>
+            <label class="w-full text-center px-3 py-2 rounded-xl bg-emeraldDeep text-[#F9E8B2] text-xs font-bold hover:brightness-110 transition cursor-pointer">
+              📤 اختيار صورة / تصوير بالكاميرا
+              <input id="scanImageInput" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+            <div id="scanFileName" class="text-[10px] text-inkMuted truncate text-center">لم تُختر صورة بعد</div>
+          </div>
+        </div>
+
+        <!-- Preview + Action -->
+        <div id="scanPreviewBar" class="hidden flex flex-col sm:flex-row items-center justify-between gap-3 bg-emeraldSoft/60 border border-emeraldDeep/15 rounded-2xl p-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <img id="scanPreviewImg" src="" alt="معاينة كشف الدرجات" class="h-20 w-auto rounded-xl border border-gold/40 shadow-sm object-cover shrink-0" />
+            <div class="text-xs space-y-0.5 min-w-0">
+              <div class="font-bold text-emeraldDeep">الصورة جاهزة للمسح الضوئي الذكي</div>
+              <div class="text-inkMuted">تأكد من وضوح الأرقام وإضاءة الورقة ثم اضغط «قراءة الدرجات».</div>
+            </div>
+          </div>
+          <button id="btnRunScan" type="button" class="w-full sm:w-auto shrink-0 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#D4A843] to-[#B88928] text-obsidian text-xs sm:text-sm font-extrabold shadow-md hover:brightness-105 active:scale-95 transition flex items-center justify-center gap-2">
+            <span>✨</span><span id="btnRunScanText">قراءة الدرجات تلقائياً</span>
+          </button>
+        </div>
+
+        <div id="scanStatusBox" class="hidden text-xs font-bold rounded-xl px-3.5 py-2.5 border"></div>
+
+        <!-- Extracted Verification Table -->
+        <div id="scanResultsWrap" class="hidden space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-xs sm:text-sm font-extrabold text-emeraldDeep">مراجعة الدرجات المستخرجة (يمكنك تعديل أي رقم قبل الاعتماد):</h4>
+            <span id="scanFoundCount" class="font-num text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-goldSoft text-gold border border-gold/30"></span>
+          </div>
+          <div class="border border-[#B88928]/25 rounded-2xl overflow-hidden bg-white">
+            <div class="overflow-x-auto scrollbar-thin">
+              <table class="w-full text-xs border-collapse min-w-[680px]">
+                <thead class="bg-emeraldDeep text-[#F7E7B8]">
+                  <tr>
+                    <th class="py-2 px-2 text-center w-8">#</th>
+                    <th class="py-2 px-2 text-start min-w-[140px]">المتسابق</th>
+                    <th class="py-2 px-1.5 text-center font-num">ج1</th>
+                    <th class="py-2 px-1.5 text-center font-num">المطلع</th>
+                    <th class="py-2 px-1.5 text-center font-num">ترجمة</th>
+                    <th class="py-2 px-1.5 text-center font-num">إكمال</th>
+                    <th class="py-2 px-1.5 text-center font-num">بلاغة</th>
+                    <th class="py-2 px-1.5 text-center font-num">ج3</th>
+                    <th class="py-2 px-1.5 text-center font-num">ج4</th>
+                    <th class="py-2 px-2 text-center font-num bg-[#0D281E]">المجموع</th>
+                  </tr>
+                </thead>
+                <tbody id="scanResultsTbody" class="divide-y divide-[#B88928]/12"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-5 py-3 bg-[#F5EFE2] border-t border-[#B88928]/20 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] text-inkMuted">تدعم القراءة الذكية الأرقام العربية (٠-٩) والإنجليزية (0-9).</span>
+        <div class="flex items-center gap-2">
+          <button id="btnCancelScan" type="button" class="px-4 py-2 rounded-xl bg-white border border-[#B88928]/35 text-xs font-bold text-espresso hover:bg-parchmentDeep">إغلاق</button>
+          <button id="btnApplyScan" type="button" disabled class="px-5 py-2 rounded-xl bg-emeraldDeep text-[#F9E8B2] text-xs font-extrabold shadow-md hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            ✅ اعتماد وإضافة جميع الدرجات وعرض النتائج
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- PDF EXPORT MODAL -->
   <div id="pdfModal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4 no-print">
@@ -2133,6 +2236,222 @@
       </div>`;
     }
 
+    // =========================================================================
+    // AI MARKSHEET PHOTO SCANNER (Gemini Vision OCR -> Review -> Live Apply)
+    // =========================================================================
+    const SCAN_KEY_STORAGE = 'souq_okaz_gemini_key';
+    const SCAN_COLS = ['r1', 'r2_s1', 'r2_s2', 'r2_s3', 'r2_s4', 'r3', 'r4'];
+    let scanImageBase64 = null;
+    let scanImageMime = 'image/jpeg';
+    let scanDraftRows = []; // [{ id, r1, r2_s1, r2_s2, r2_s3, r2_s4, r3, r4 }]
+
+    function setScanStatus(msg, tone = 'info') {
+      const box = document.getElementById('scanStatusBox');
+      box.classList.remove('hidden');
+      box.className = 'text-xs font-bold rounded-xl px-3.5 py-2.5 border ' + (
+        tone === 'error' ? 'bg-rose-50 text-rose-700 border-rose-200'
+        : tone === 'success' ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+        : 'bg-amber-50 text-amber-800 border-amber-200'
+      );
+      box.textContent = msg;
+    }
+
+    function openScanModal() {
+      const sel = document.getElementById('scanJudgeSelect');
+      sel.innerHTML = state.judges.map(j => `<option value="${j.id}" ${j.id === state.activeJudgeId ? 'selected' : ''}>${escapeHtml(j.name)}</option>`).join('');
+      document.getElementById('scanNewJudgeName').value = '';
+      try {
+        const savedKey = localStorage.getItem(SCAN_KEY_STORAGE) || '';
+        document.getElementById('scanApiKeyInput').value = savedKey;
+      } catch (e) {}
+      document.getElementById('scanStatusBox').classList.add('hidden');
+      document.getElementById('scanModal').classList.remove('hidden');
+    }
+
+    function renderScanTable() {
+      const tbody = document.getElementById('scanResultsTbody');
+      let filledCells = 0;
+      tbody.innerHTML = scanDraftRows.map((row, rIdx) => {
+        const c = CANDIDATES.find(x => x.id === row.id);
+        if (!c) return '';
+        let sum = 0;
+        const cells = SCAN_COLS.map(k => {
+          const val = row[k];
+          const max = Number(state.maxMarks[k] || 25);
+          if (val !== null && val !== undefined && val !== '') {
+            filledCells++;
+            sum += Number(val);
+          }
+          const over = val !== null && val !== '' && (Number(val) < 0 || Number(val) > max);
+          return `<td class="py-1.5 px-1 text-center">
+            <input type="number" step="0.5" min="0" max="${max}" value="${val === null || val === undefined ? '' : val}" placeholder="—"
+              data-scan-r="${rIdx}" data-scan-k="${k}"
+              class="scan-cell-inp w-14 text-center font-num font-bold text-xs rounded-lg border py-1 focus:outline-none focus:ring-2 focus:ring-gold/50 ${over ? 'border-rose-500 bg-rose-50 text-rose-700' : 'border-[#B88928]/30 bg-[#FAF6EE] text-emeraldDeep'}" />
+          </td>`;
+        }).join('');
+        return `<tr class="hover:bg-[#FAF6EE]/70">
+          <td class="py-1.5 px-2 text-center font-num text-inkMuted">${c.id}</td>
+          <td class="py-1.5 px-2">
+            <div class="font-bold text-espresso leading-tight">${escapeHtml(c.name)}</div>
+            <div class="font-num text-[10px] text-gold">${c.code}</div>
+          </td>
+          ${cells}
+          <td class="py-1.5 px-2 text-center font-num font-extrabold text-emeraldDeep bg-[#F5EFE2]/60" id="scanSum_${rIdx}">${fmtNum(sum)}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('scanFoundCount').textContent = `تم رصد ${filledCells} درجة`;
+      document.getElementById('scanResultsWrap').classList.remove('hidden');
+      document.getElementById('btnApplyScan').disabled = false;
+
+      tbody.querySelectorAll('.scan-cell-inp').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const rIdx = Number(inp.getAttribute('data-scan-r'));
+          const k = inp.getAttribute('data-scan-k');
+          scanDraftRows[rIdx][k] = inp.value === '' ? null : Number(inp.value);
+          let rowSum = 0;
+          SCAN_COLS.forEach(col => {
+            const v = scanDraftRows[rIdx][col];
+            if (v !== null && !Number.isNaN(Number(v))) rowSum += Number(v);
+          });
+          const sumEl = document.getElementById(`scanSum_${rIdx}`);
+          if (sumEl) sumEl.textContent = fmtNum(rowSum);
+        });
+      });
+    }
+
+    function normalizeDigits(v) {
+      if (v === null || v === undefined || v === '') return null;
+      const map = { '٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9','۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٫':'.','،':'.' };
+      const clean = String(v).replace(/[٠-٩۰-۹٫،]/g, ch => map[ch] || ch).replace(/[^0-9.]/g, '');
+      if (!clean) return null;
+      const num = parseFloat(clean);
+      return Number.isNaN(num) ? null : num;
+    }
+
+    async function runAiSheetScan() {
+      const apiKey = document.getElementById('scanApiKeyInput').value.trim();
+      if (!apiKey) {
+        setScanStatus('الرجاء إدخال مفتاح Gemini API أولاً لقراءة الأرقام المكتوبة بخط اليد.', 'error');
+        return;
+      }
+      if (!scanImageBase64) {
+        setScanStatus('الرجاء رفع صورة كشف الدرجات أولاً.', 'error');
+        return;
+      }
+      try { localStorage.setItem(SCAN_KEY_STORAGE, apiKey); } catch (e) {}
+
+      const btn = document.getElementById('btnRunScan');
+      const btnTxt = document.getElementById('btnRunScanText');
+      btn.disabled = true;
+      btnTxt.textContent = 'جارٍ تحليل الصورة وقراءة الأرقام...';
+      setScanStatus('جاري قراءة الجدول والأرقام المكتوبة بخط اليد عبر الذكاء الاصطناعي...', 'info');
+
+      const prompt = `You are an expert OCR reader for the Arabic RTL "Souq Okaz" (سوق عكاظ) judges score sheet table.
+The table has 16 candidate rows (numbered 1 to 16 from top to bottom, matching UKZ-3574 down to UKZ-1197).
+Reading columns from RIGHT to LEFT:
+- # (1..16)
+- الرمز (UKZ code)
+- اسم المتسابق (name)
+- الكلية / الجامعة (college)
+- r1: ج1 قرض (max ${state.maxMarks.r1})
+- r2_s1: المطلع (max ${state.maxMarks.r2_s1})
+- r2_s2: ترجمة (max ${state.maxMarks.r2_s2})
+- r2_s3: إكمال (max ${state.maxMarks.r2_s3})
+- r2_s4: بلاغة (max ${state.maxMarks.r2_s4})
+- r3: ج3 معارضة (max ${state.maxMarks.r3})
+- r4: ج4 مناظرة (max ${state.maxMarks.r4})
+- Total (ignore, computed by app)
+- Note (ignore)
+
+Carefully read every handwritten score cell (Western 0-9 OR Arabic-Indic ٠-٩ digits, including decimals like .5). If a cell is blank/empty, return null. Never invent scores for blank cells.
+Return ONLY valid JSON object of the form:
+{"rows":[{"id":1,"r1":null,"r2_s1":null,"r2_s2":null,"r2_s3":null,"r2_s4":null,"r3":null,"r4":null}, ...]}`;
+
+      try {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: scanImageMime, data: scanImageBase64 } }
+              ]
+            }],
+            generationConfig: {
+              temperature: 0,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          throw new Error(errData?.error?.message || `HTTP ${resp.status}`);
+        }
+        const json = await resp.json();
+        const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const parsed = JSON.parse(rawText);
+        const byId = {};
+        (parsed.rows || []).forEach(r => { if (r && r.id) byId[Number(r.id)] = r; });
+
+        scanDraftRows = CANDIDATES.map(c => {
+          const r = byId[c.id] || {};
+          return {
+            id: c.id,
+            r1: normalizeDigits(r.r1),
+            r2_s1: normalizeDigits(r.r2_s1),
+            r2_s2: normalizeDigits(r.r2_s2),
+            r2_s3: normalizeDigits(r.r2_s3),
+            r2_s4: normalizeDigits(r.r2_s4),
+            r3: normalizeDigits(r.r3),
+            r4: normalizeDigits(r.r4)
+          };
+        });
+        renderScanTable();
+        setScanStatus('تمت القراءة بنجاح! راجع الأرقام في الجدول أدناه ثم اضغط «اعتماد وإضافة جميع الدرجات».', 'success');
+      } catch (err) {
+        setScanStatus('تعذر قراءة الصورة: ' + (err?.message || 'تحقق من مفتاح API واتصال الإنترنت.'), 'error');
+      } finally {
+        btn.disabled = false;
+        btnTxt.textContent = 'قراءة الدرجات تلقائياً';
+      }
+    }
+
+    function applyScannedScores() {
+      if (!scanDraftRows.length) return;
+      let targetJudgeId = document.getElementById('scanJudgeSelect').value;
+      const newJudgeName = document.getElementById('scanNewJudgeName').value.trim();
+      if (newJudgeName) {
+        targetJudgeId = 'j' + Date.now();
+        state.judges.push({ id: targetJudgeId, name: newJudgeName });
+        state.scores[targetJudgeId] = {};
+        state.notes[targetJudgeId] = {};
+      }
+      if (!state.scores[targetJudgeId]) state.scores[targetJudgeId] = {};
+
+      let applied = 0;
+      scanDraftRows.forEach(row => {
+        if (!state.scores[targetJudgeId][row.id]) state.scores[targetJudgeId][row.id] = {};
+        SCAN_COLS.forEach(k => {
+          const val = row[k];
+          if (val !== null && val !== undefined && val !== '' && !Number.isNaN(Number(val))) {
+            const max = Number(state.maxMarks[k] || 25);
+            const clamped = Math.max(0, Math.min(max, Number(val)));
+            state.scores[targetJudgeId][row.id][k] = Math.round(clamped * 2) / 2;
+            applied++;
+          }
+        });
+      });
+
+      state.activeJudgeId = targetJudgeId;
+      state.isDemo = false;
+      saveState();
+      document.getElementById('scanModal').classList.add('hidden');
+      switchTab('leaderboard');
+      showToast(`تمت إضافة ${applied} درجة وتحديث النتائج والترتيب فوراً!`);
+    }
+
     function openPdfExport(mode) {
       const area = document.getElementById('printArea');
       const r2Subs = activeR2Keys();
@@ -2594,6 +2913,30 @@
       });
       document.getElementById('btnPrintReport').addEventListener('click', () => document.getElementById('pdfModal').classList.remove('hidden'));
       document.getElementById('btnOpenPdfModal').addEventListener('click', () => document.getElementById('pdfModal').classList.remove('hidden'));
+      document.getElementById('btnOpenScanModal').addEventListener('click', openScanModal);
+      document.getElementById('btnCloseScanModal').addEventListener('click', () => document.getElementById('scanModal').classList.add('hidden'));
+      document.getElementById('btnCancelScan').addEventListener('click', () => document.getElementById('scanModal').classList.add('hidden'));
+      document.getElementById('btnToggleApiKeyVis').addEventListener('click', () => {
+        const inp = document.getElementById('scanApiKeyInput');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+      document.getElementById('scanImageInput').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        scanImageMime = file.type || 'image/jpeg';
+        document.getElementById('scanFileName').textContent = file.name;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          scanImageBase64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+          document.getElementById('scanPreviewImg').src = dataUrl;
+          document.getElementById('scanPreviewBar').classList.remove('hidden');
+          document.getElementById('scanStatusBox').classList.add('hidden');
+        };
+        reader.readAsDataURL(file);
+      });
+      document.getElementById('btnRunScan').addEventListener('click', runAiSheetScan);
+      document.getElementById('btnApplyScan').addEventListener('click', applyScannedScores);
       document.getElementById('btnClosePdfModal').addEventListener('click', () => document.getElementById('pdfModal').classList.add('hidden'));
       document.querySelectorAll('.pdf-mode-btn').forEach(btn => {
         btn.addEventListener('click', () => openPdfExport(btn.getAttribute('data-pdf-mode')));
