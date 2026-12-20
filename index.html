@@ -180,6 +180,11 @@
       #printArea .p-line { display: inline-block; min-width: 115px; border-bottom: 1pt solid #475569; height: 14px; }
       #printArea .p-podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
       #printArea .p-card { border: 1.5pt solid #B88928; border-radius: 8px; padding: 10px; text-align: center; background: #FFFDF7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #printArea .h-section { border: 0.75pt solid #CBBFA7; border-inline-start: 3.5pt solid #12372A; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; background: #FFFDF9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid; page-break-inside: avoid; }
+      #printArea .h-title { font-family: 'Amiri', serif; font-size: 13.5pt; font-weight: 700; color: #12372A; margin: 0 0 4px 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1pt solid #E6DBC6; padding-bottom: 3px; }
+      #printArea .h-poem { font-family: 'Amiri', serif; font-size: 10.5pt; line-height: 1.7; background: #FAF6EE !important; border: 0.6pt solid #DFD2B8; border-radius: 6px; padding: 7px 10px; text-align: center; margin-top: 6px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #printArea .h-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      #printArea .h-badge { font-family: 'Inter', 'Cairo', sans-serif; font-size: 8pt; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #12372A !important; color: #F9E8B2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; white-space: nowrap; }
     }
   </style>
 </head>
@@ -722,6 +727,13 @@
           <div>
             <div class="font-bold text-sm text-emeraldDeep">تقرير الفائزين والنتائج النهائية</div>
             <div class="text-xs text-inkMuted mt-0.5">أصحاب المراكز الثلاثة الأولى + أفضل شاعر في كل جولة + جدول الترتيب النهائي.</div>
+          </div>
+        </button>
+        <button type="button" data-pdf-mode="handbook" class="pdf-mode-btn w-full text-start p-3.5 rounded-xl border-2 border-emeraldDeep/30 bg-emeraldSoft/60 hover:bg-emeraldSoft transition flex items-start gap-3">
+          <span class="text-2xl">📖</span>
+          <div>
+            <div class="font-bold text-sm text-emeraldDeep">دليل لجنة التحكيم الشامل (Handbook)</div>
+            <div class="text-xs text-inkMuted mt-0.5">جميع تفاصيل البرنامج، الجدول الزمني، ضوابط الجولات الأربع، النصوص والأشعار المرجعية، وقائمة الـ 16 متسابقاً.</div>
           </div>
         </button>
       </div>
@@ -2129,10 +2141,162 @@
       const grandMax = getGrandMax();
       const isBlank = mode === 'blank';
       const isWinners = mode === 'winners';
+      const isHandbook = mode === 'handbook';
       const rows = isBlank ? CANDIDATES.map(c => ({ ...c, stats: { r1: null, r2: null, r3: null, r4: null, total: 0 }, rank: c.id, isTie: false })) : getRankedCandidates();
 
       let html = '';
-      if (isWinners) {
+      if (isHandbook) {
+        // PAGE 1: Program Overview, Schedule, and Scoring Breakdown
+        html += buildPdfHeader('سُوقُ عُكَاظ — دليل لجنة التحكيم الشامل', 'مهرجان الشعر والإبداع • البرنامج الرسمي، الضوابط، والنصوص المرجعية');
+        html += `<div class="h-grid-2">
+          <div class="h-section">
+            <h3 class="h-title"><span>الجدول الزمني الرسمي للمهرجان</span><span class="h-badge">8 فقرات</span></h3>
+            <table><thead><tr>
+              <th style="width:22%;">الوقت</th>
+              <th style="width:32%;">الفقرة / الجولة</th>
+              <th style="width:46%;">التفاصيل</th>
+            </tr></thead><tbody>` +
+              OFFICIAL_SCHEDULE.map(it => `<tr>
+                <td dir="ltr" style="font-family:'Inter',sans-serif;font-weight:700;font-size:8pt;white-space:nowrap;">${escapeHtml(it.time)}</td>
+                <td style="text-align:start;font-weight:700;font-size:8.2pt;">${escapeHtml(it.title)}</td>
+                <td style="text-align:start;font-size:7.8pt;line-height:1.35;">${escapeHtml(it.desc)}</td>
+              </tr>`).join('') +
+            `</tbody></table>
+          </div>
+          <div>
+            <div class="h-section">
+              <h3 class="h-title"><span>توزيع الدرجات العظمى للتحكيم</span><span class="h-badge">المجموع: ${fmtNum(grandMax)}</span></h3>
+              <table><thead><tr>
+                <th style="width:52%;">الجولة / الشوط</th>
+                <th style="width:24%;">المدة / الوقت</th>
+                <th style="width:24%;">الدرجة</th>
+              </tr></thead><tbody>
+                <tr><td style="text-align:start;font-weight:700;">الجولة 1: قرض القصيدة</td><td dir="ltr" style="font-size:8pt;">9:45–10:15</td><td style="font-family:'Inter',sans-serif;font-weight:700;">${fmtNum(getRoundMax('r1'))}</td></tr>
+                ${r2Subs.map((k, idx) => `<tr><td style="text-align:start;">ج2·ش${idx + 1}: ${r2Names[k] || k}</td><td dir="ltr" style="font-size:8pt;">10:20–10:50</td><td style="font-family:'Inter',sans-serif;font-weight:700;">${fmtNum(state.maxMarks[k] * (state.aggMode === 'sum' ? Math.max(1, state.judges.length) : 1))}</td></tr>`).join('')}
+                <tr><td style="text-align:start;font-weight:700;">الجولة 3: المعارضة الشعرية</td><td dir="ltr" style="font-size:8pt;">11:30–12:10</td><td style="font-family:'Inter',sans-serif;font-weight:700;">${fmtNum(getRoundMax('r3'))}</td></tr>
+                <tr><td style="text-align:start;font-weight:700;">الجولة 4: المناظرة الهجائية</td><td dir="ltr" style="font-size:8pt;">1:30–2:45</td><td style="font-family:'Inter',sans-serif;font-weight:700;">${fmtNum(getRoundMax('r4'))}</td></tr>
+                <tr style="background:#FDF6E3 !important;"><td colspan="2" style="text-align:start;font-weight:800;color:#12372A;">المجموع الكلي (${state.aggMode === 'sum' ? 'بجمع درجات المحكمين' : 'بمتوسط درجات المحكمين'})</td><td style="font-family:'Inter',sans-serif;font-weight:800;color:#12372A;">${fmtNum(grandMax)}</td></tr>
+              </tbody></table>
+              <p style="font-size:7.8pt;color:#5A5149;margin:6px 0 0 0;"><strong>ملاحظة:</strong> ذكر ملف المسابقة أن الجولة الثانية تتألف من 5 أشواط، بينما فُصّلت 4 أشواط بالاسم. الشوط الخامس حالياً: <strong>${state.enableSub5 ? 'مفعّل' : 'غير مفعّل'}</strong>.</p>
+            </div>
+            <div class="h-section">
+              <h3 class="h-title"><span>جلسة حول الشعر (غير مقيّمة بالدرجات)</span><span class="h-badge" dir="ltr">10:50–11:30</span></h3>
+              <p style="font-size:8.6pt;margin:0;line-height:1.5;">ضيف الجلسة: <strong>عبد الله أمانة</strong> — فقرة حوارية وإثرائية بين الجولتين الثانية والثالثة ولا تدخل ضمن احتساب الدرجات النهائية.</p>
+            </div>
+          </div>
+        </div>`;
+
+        // PAGE 2: Detailed Instructions & Poetry Texts for Rounds 1 & 2
+        html += `<div class="p-break"></div>`;
+        html += buildPdfHeader('ضوابط ونصوص الجولتين الأولى والثانية', 'مرجع لجنة التحكيم للتقييم المباشر');
+        html += `<div class="h-section">
+          <h3 class="h-title"><span>الجولة الأولى: قرض القصيدة</span><span class="h-badge" dir="ltr">9:45–10:15 (30 دقيقة)</span></h3>
+          <p style="font-size:8.8pt;margin:0;">يُطلب من الشعراء نظم قصيدة <strong>لا تقل عن سبعة أبيات</strong> وفق الشروط الآتية: <strong>الموضوع:</strong> الحنين إلى الماضي (النوستالجيا) &nbsp;|&nbsp; <strong>البحر:</strong> الكامل &nbsp;|&nbsp; <strong>الروي:</strong> الياء.</p>
+        </div>`;
+        html += `<div class="h-grid-2">
+          <div class="h-section">
+            <h3 class="h-title"><span>ج2 — الشوط الأول: ابتكار المطلع</span></h3>
+            <p style="font-size:8.3pt;margin:0;">يُطلب من المتسابق كتابة مطلع شعري مبدع للقصيدة الآتية:</p>
+            <div class="h-poem">
+              من بعدما رحلوا لم يتركوا منكا &nbsp;/&nbsp; ماذا فعلت لهم حتى مضوا عنكا؟<br/>
+              والله لا شيء، لكن كنت أخبرهم &nbsp;/&nbsp; أن الحياة بعيدا عنهم ضنكا!<br/>
+              بقيت منتظرا دهري وما رجعوا &nbsp;/&nbsp; أين النجوم التي هم أطفؤوا تلكا؟
+            </div>
+          </div>
+          <div class="h-section">
+            <h3 class="h-title"><span>ج2 — الشوط الثاني: الترجمة الشعرية</span></h3>
+            <p style="font-size:8.3pt;margin:0;">ترجمة البيتين الشعريين من اللغة الأردية إلى العربية في صياغة شعرية موزونة:</p>
+            <div class="h-poem">
+              ستاروں سے آگے جہاں اور بھی ہیں<br/>
+              ابھی عشق کے امتحان اور بھی ہیں<br/>
+              <span dir="ltr" style="font-family:'Inter',sans-serif;font-size:8pt;color:#5A5149;">Beyond the stars, there are yet more worlds / There are still more trials of love to come.</span>
+            </div>
+          </div>
+          <div class="h-section">
+            <h3 class="h-title"><span>ج2 — الشوط الثالث: إكمال عجز البيت</span></h3>
+            <p style="font-size:8.3pt;margin:0;">يُعطى المتسابق صدر بيت شعري ويُطلب منه إنشاء عجز أو شطر مناسب يتمم معناه وبنيته:</p>
+            <div class="h-poem">
+              <strong>المطلوب الأول:</strong> فما كل من يهوى يعف إذا خلا ...<br/>
+              <strong>المطلوب الثاني:</strong> رَنَّمَ الرَّوْضُ جَدْوَلًا وَنَسِيمًا / وَتَلَا طَيْرُ أَيْكِهِ غُصْنَ بَانِهِ<br/>
+              .................. / كَتَغَنِّي الطَّرُوبِ فِي وِجْدَانِهِ
+            </div>
+          </div>
+          <div class="h-section">
+            <h3 class="h-title"><span>ج2 — الشوط الرابع: التوظيف البلاغي</span></h3>
+            <p style="font-size:8.3pt;margin:0 0 6px 0;">يُطلب من المتسابق نظم أبيات شعرية يوظف فيها العناصر البلاغية الثمانية الآتية:</p>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px;font-size:8.4pt;">
+              <div>1. الاقتباس</div><div>2. الطباق</div>
+              <div>3. الجناس</div><div>4. الكناية</div>
+              <div>5. التورية</div><div>6. المقابلة</div>
+              <div>7. حسن التعليل</div><div>8. التشبيه التمثيلي</div>
+            </div>
+          </div>
+        </div>`;
+
+        // PAGE 3: Round 3 (Al-Dughaim Poem), Round 4 Debate Rules, & 16 Finalists Roster
+        html += `<div class="p-break"></div>`;
+        html += buildPdfHeader('ضوابط الجولتين الثالثة والرابعة وقائمة المتسابقين', 'مرجع لجنة التحكيم للختام والمناظرة');
+        html += `<div class="h-grid-2">
+          <div class="h-section">
+            <h3 class="h-title"><span>الجولة الثالثة: المعارضة الشعرية</span><span class="h-badge" dir="ltr">11:30–12:10</span></h3>
+            <p style="font-size:8.2pt;margin:0;line-height:1.45;">إنشاء قصيدة تعارض قصيدة <strong>أنس الدغيم</strong> بمحاكاة وزنها وقافيتها مع الاحتفاظ بحرية الإبداع في المعاني والصور الشعرية:</p>
+            <div class="h-poem" style="font-size:9.3pt;line-height:1.55;">
+              آنست نارك فالتمس لخواطري / قبسا يضيء القلب يا سيناء<br/>
+              تربت يداي إذا حرمتك شافعا / ومنعت حوضك أيها السقاء<br/>
+              يا أيها المكتوب في أعماقنا / أنت الكتاب وكلنا قراء<br/>
+              إي يا ابن عبد الله ما بلغ الهوى / منك الذي يرجو ولا الشعراء<br/>
+              كم غادر الشعراء من نظم وكم / راحوا على طرق البيان وجاؤوا<br/>
+              وتظل في كل القلوب محمدا / الصمت فيكم والكلام سواء<br/>
+              صلني فوا فقري إذا لم ترض عن / وصلي وترضى القبة الخضراء<br/>
+              وإذا قريش لم تسعك بيوتها / فالشعب قلبي والفدا الأحشاء<br/>
+              يا أم معبد ليت قلبي خيمة / لتدوسه بنعالها النزلاء
+            </div>
+          </div>
+          <div>
+            <div class="h-section">
+              <h3 class="h-title"><span>الجولة الرابعة: المناظرة الهجائية</span><span class="h-badge" dir="ltr">1:30–2:45</span></h3>
+              <ul style="margin:0;padding-inline-start:16px;font-size:8.3pt;line-height:1.5;">
+                <li>يتوزع الشعراء الـ 16 على <strong>أربع فئات</strong> (4 شعراء في كل فئة).</li>
+                <li>تصعد فئتان إلى المنصة في الشوط الأول، وتُخصَّص الفئتان المتبقيتان للشوط الثاني.</li>
+                <li>يفخر كل شاعر بفئته ويهجو الفئة المنافسة في أجواء المناظرات الهجائية القديمة.</li>
+                <li>معايير التنافس: <strong>قوة المعاني، جزالة الألفاظ، وجودة النظم</strong>.</li>
+                <li>مدة كل شوط: <strong>30 دقيقة</strong>، تسبقها <strong>10 دقائق تحضير</strong>.</li>
+              </ul>
+            </div>
+            <div class="h-section">
+              <h3 class="h-title"><span>إرشادات عامة للجنة التحكيم</span></h3>
+              <ul style="margin:0;padding-inline-start:16px;font-size:8.2pt;line-height:1.45;">
+                <li>يُحتسب مجموع كل متسابق تلقائياً من جميع الجولات المقيّمة في المنصة الرقمية.</li>
+                <li>في حالة وجود أكثر من محكم، يُطبق نظام <strong>${state.aggMode === 'sum' ? 'المجموع (Sum)' : 'المتوسط (Average)'}</strong>.</li>
+                <li>عند التعادل في المجموع النهائي، يُشار إلى التعادل تلقائياً لاتخاذ قرار الترجيح من اللجنة.</li>
+              </ul>
+            </div>
+          </div>
+        </div>`;
+
+        html += `<div class="h-section" style="margin-top:4px;">
+          <h3 class="h-title"><span>قائمة المتسابقين المتأهلين للختام</span><span class="h-badge">16 متسابقاً</span></h3>
+          <table><thead><tr>
+            <th style="width:4%;">#</th><th style="width:11%;">الرمز</th><th style="width:16%;">الاسم</th><th style="width:19%;">الكلية</th>
+            <th style="width:4%;">#</th><th style="width:11%;">الرمز</th><th style="width:16%;">الاسم</th><th style="width:19%;">الكلية</th>
+          </tr></thead><tbody>` +
+            Array.from({ length: 8 }, (_, i) => {
+              const a = CANDIDATES[i], b = CANDIDATES[i + 8];
+              return `<tr>
+                <td style="font-weight:700;color:#12372A;">${a.id}</td>
+                <td dir="ltr" style="font-family:'Inter',sans-serif;font-size:7.6pt;font-weight:700;color:#7C5B12;">${a.code}</td>
+                <td style="text-align:start;font-weight:700;font-size:8pt;padding-inline-start:4px;">${escapeHtml(a.name)}</td>
+                <td style="text-align:start;font-size:7.2pt;padding-inline-start:4px;">${escapeHtml(a.college)}</td>
+                <td style="font-weight:700;color:#12372A;">${b.id}</td>
+                <td dir="ltr" style="font-family:'Inter',sans-serif;font-size:7.6pt;font-weight:700;color:#7C5B12;">${b.code}</td>
+                <td style="text-align:start;font-weight:700;font-size:8pt;padding-inline-start:4px;">${escapeHtml(b.name)}</td>
+                <td style="text-align:start;font-size:7.2pt;padding-inline-start:4px;">${escapeHtml(b.college)}</td>
+              </tr>`;
+            }).join('') +
+          `</tbody></table>
+        </div>`;
+        html += `<div class="p-sig"><span>توقيع رئيس لجنة التحكيم: <span class="p-line"></span></span><span>توقيع المنسق العام: <span class="p-line"></span></span></div>`;
+      } else if (isWinners) {
         html += buildPdfHeader('سُوقُ عُكَاظ — التقرير النهائي وتكريم الفائزين', 'مهرجان الشعر والإبداع • النتائج النهائية المعتمدة');
         const t1 = rows[0], t2 = rows[1], t3 = rows[2];
         const card = (c, medal, label) => `<div class="p-card">
