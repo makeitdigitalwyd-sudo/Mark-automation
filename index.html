@@ -7,6 +7,9 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -182,6 +185,46 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- ADMIN LOGIN GATE (Firebase Email/Password Auth) -->
+  <div id="authOverlay" class="fixed inset-0 z-[100] arabesque-header flex items-center justify-center p-4 no-print">
+    <div class="relative z-10 w-full max-w-md bg-[#FFFDFA] text-espresso rounded-3xl border-2 border-[#D4A843]/50 shadow-2xl p-6 sm:p-8 space-y-5">
+      <div class="text-center space-y-2">
+        <div class="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-[#E2BF68] to-[#9E721D] p-[2px] shadow-md">
+          <div class="w-full h-full rounded-[14px] bg-[#0F2F23] flex items-center justify-center">
+            <span class="font-poetry text-3xl font-bold text-[#E2BF68]">ع</span>
+          </div>
+        </div>
+        <h2 class="font-poetry text-3xl font-bold text-emeraldDeep">سُوقُ عُكَاظ</h2>
+        <p class="text-xs text-inkMuted">تسجيل دخول لجنة التحكيم والإدارة للمزامنة الفورية</p>
+      </div>
+
+      <form id="authLoginForm" class="space-y-3.5" autocomplete="off">
+        <div>
+          <label for="authEmailInput" class="block text-xs font-bold text-emeraldDeep mb-1">البريد الإلكتروني</label>
+          <input id="authEmailInput" type="email" required value="sinanpawyd@gmail.com" dir="ltr" placeholder="sinanpawyd@gmail.com"
+            class="w-full rounded-xl border border-[#B88928]/40 bg-[#FAF6EE] px-3.5 py-2.5 text-sm font-num focus:outline-none focus:ring-2 focus:ring-gold/50" />
+        </div>
+        <div>
+          <label for="authPassInput" class="block text-xs font-bold text-emeraldDeep mb-1">كلمة المرور</label>
+          <input id="authPassInput" type="password" required dir="ltr" placeholder="••••••••"
+            class="w-full rounded-xl border border-[#B88928]/40 bg-[#FAF6EE] px-3.5 py-2.5 text-sm font-num focus:outline-none focus:ring-2 focus:ring-gold/50" />
+        </div>
+        <div id="authErrorBox" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+        <button id="btnAuthSubmit" type="submit"
+          class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emeraldDeep to-emeraldMid text-[#F9E8B2] text-sm font-extrabold shadow-md hover:brightness-110 active:scale-[0.99] transition">
+          دخول والمزامنة المباشرة
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-[#B88928]/15 flex items-center justify-between gap-2 text-xs">
+        <span class="text-inkMuted">بدون مزامنة سحابية؟</span>
+        <button id="btnOfflineContinue" type="button" class="font-bold text-emeraldMid hover:underline">
+          المتابعة بالوضع المحلي
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOP LUXURY HEADER -->
   <header class="arabesque-header text-white no-print shadow-lg">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 relative z-10">
@@ -208,9 +251,12 @@
         <!-- Quick Actions -->
         <div class="flex flex-wrap items-center gap-2">
           <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs">
-            <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
-            <span id="saveStatusLabel">محفوظ تلقائياً</span>
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+            <span id="saveStatusLabel">محفوظ محلياً</span>
           </div>
+          <button id="btnSignOut" type="button" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/20 hover:bg-rose-500/35 text-rose-100 border border-rose-300/30 transition">
+            خروج
+          </button>
           <button id="btnDemoToggle" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#D4A843]/20 hover:bg-[#D4A843]/35 text-[#F9E8B2] border border-[#D4A843]/40 transition">
             تجربة سريعة
           </button>
@@ -990,13 +1036,133 @@
       }
     }
 
+    // =========================================================================
+    // FIREBASE LIVE SYNC (Firestore onSnapshot — zero manual push/pull)
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDI3lsfVL3omGykvHlcjZ-sR5J8xDwDHAs",
+      authDomain: "maek-automation.firebaseapp.com",
+      projectId: "maek-automation",
+      storageBucket: "maek-automation.firebasestorage.app",
+      messagingSenderId: "678181199424",
+      appId: "1:678181199424:web:95effa858e4efc6e5b89a5",
+      measurementId: "G-GCDZFY92CR"
+    };
+    const FIRESTORE_DOC_PATH = 'souq_okaz_scoring/live_state';
+    let fbAuth = null;
+    let fbDb = null;
+    let fbUnsub = null;
+    let fbSyncTimer = null;
+    let fbConnected = false;
+    let isApplyingRemote = false;
+    let offlineBypass = false;
+
+    function setSyncUI(status, text) {
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('saveStatusLabel');
+      if (lbl) lbl.textContent = text;
+      if (!dot) return;
+      dot.className = status === 'live'
+        ? 'w-2 h-2 rounded-full bg-emerald-300 animate-pulse'
+        : status === 'syncing'
+        ? 'w-2 h-2 rounded-full bg-sky-300 animate-ping'
+        : status === 'error'
+        ? 'w-2 h-2 rounded-full bg-rose-400'
+        : 'w-2 h-2 rounded-full bg-amber-300';
+    }
+
+    function initFirebase() {
+      try {
+        if (typeof firebase === 'undefined') {
+          setSyncUI('local', state.lang === 'ar' ? 'وضع محلي (بدون إنترنت)' : 'Offline Local');
+          return false;
+        }
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+        return true;
+      } catch (err) {
+        setSyncUI('error', state.lang === 'ar' ? 'تعذر الاتصال بالسحابة' : 'Cloud Error');
+        return false;
+      }
+    }
+
+    function pushStateToCloud() {
+      if (!fbDb || !fbConnected || isApplyingRemote) return;
+      clearTimeout(fbSyncTimer);
+      setSyncUI('syncing', state.lang === 'ar' ? 'جارٍ المزامنة...' : 'Syncing...');
+      fbSyncTimer = setTimeout(() => {
+        const payload = {
+          scores: state.scores,
+          notes: state.notes,
+          judges: state.judges,
+          aggMode: state.aggMode,
+          enableSub5: state.enableSub5,
+          maxMarks: state.maxMarks,
+          tribes: state.tribes,
+          isDemo: state.isDemo,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedBy: fbAuth?.currentUser?.email || 'admin'
+        };
+        fbDb.doc(FIRESTORE_DOC_PATH).set(payload, { merge: true })
+          .then(() => setSyncUI('live', state.lang === 'ar' ? 'متصل — مزامنة فورية' : 'Live Synced'))
+          .catch(() => setSyncUI('error', state.lang === 'ar' ? 'فشلت المزامنة (تحقق من قواعد Firestore)' : 'Sync error'));
+      }, 280);
+    }
+
+    function startLiveListener() {
+      if (!fbDb) return;
+      if (fbUnsub) fbUnsub();
+      fbConnected = true;
+      setSyncUI('syncing', state.lang === 'ar' ? 'جارٍ الاتصال...' : 'Connecting...');
+      fbUnsub = fbDb.doc(FIRESTORE_DOC_PATH).onSnapshot(snap => {
+        setSyncUI('live', state.lang === 'ar' ? 'متصل — مزامنة فورية' : 'Live Synced');
+        if (!snap.exists) {
+          // Seed cloud document with current state on first connect
+          pushStateToCloud();
+          return;
+        }
+        const data = snap.data();
+        if (!data || snap.metadata.hasPendingWrites) return;
+        isApplyingRemote = true;
+        try {
+          if (data.scores) state.scores = data.scores;
+          if (data.notes) state.notes = data.notes;
+          if (Array.isArray(data.judges) && data.judges.length) state.judges = data.judges;
+          if (data.aggMode) state.aggMode = data.aggMode;
+          if (typeof data.enableSub5 === 'boolean') state.enableSub5 = data.enableSub5;
+          if (data.maxMarks) state.maxMarks = data.maxMarks;
+          if (Array.isArray(data.tribes) && data.tribes.length === 4) state.tribes = data.tribes;
+          if (typeof data.isDemo === 'boolean') state.isDemo = data.isDemo;
+          if (!state.judges.some(j => j.id === state.activeJudgeId)) {
+            state.activeJudgeId = state.judges[0].id;
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderCurrentTab();
+        } catch (e) {} finally {
+          isApplyingRemote = false;
+        }
+      }, () => {
+        fbConnected = false;
+        setSyncUI('error', state.lang === 'ar' ? 'تحقق من صلاحيات Firestore' : 'Check Firestore rules');
+      });
+    }
+
+    function stopLiveListener() {
+      if (fbUnsub) { fbUnsub(); fbUnsub = null; }
+      fbConnected = false;
+    }
+
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        const lbl = document.getElementById('saveStatusLabel');
-        if (lbl) lbl.textContent = state.lang === 'ar' ? 'محفوظ تلقائياً' : 'Auto-saved';
-      } catch (e) {
-        // storage unavailable in restricted contexts
+      } catch (e) {}
+      if (fbConnected && !isApplyingRemote) {
+        pushStateToCloud();
+      } else if (!fbConnected) {
+        setSyncUI('local', state.lang === 'ar' ? 'محفوظ محلياً' : 'Saved locally');
       }
     }
 
@@ -2357,11 +2523,81 @@
       });
     }
 
+    // Auth Gate Handlers
+    const authOverlay = document.getElementById('authOverlay');
+    const authErrBox = document.getElementById('authErrorBox');
+    const btnSignOut = document.getElementById('btnSignOut');
+    const btnAuthSubmit = document.getElementById('btnAuthSubmit');
+
+    document.getElementById('authLoginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      authErrBox.classList.add('hidden');
+      const email = document.getElementById('authEmailInput').value.trim();
+      const pass = document.getElementById('authPassInput').value;
+      if (!fbAuth) {
+        authErrBox.textContent = 'تعذر تحميل Firebase. يمكنك الدخول بالوضع المحلي.';
+        authErrBox.classList.remove('hidden');
+        return;
+      }
+      btnAuthSubmit.disabled = true;
+      btnAuthSubmit.textContent = 'جارٍ التحقق...';
+      fbAuth.signInWithEmailAndPassword(email, pass)
+        .then(() => {
+          document.getElementById('authPassInput').value = '';
+          showToast('تم تسجيل الدخول — المزامنة المباشرة مفعّلة');
+        })
+        .catch(err => {
+          const code = err?.code || '';
+          authErrBox.textContent = code.includes('wrong-password') || code.includes('invalid-credential')
+            ? 'كلمة المرور أو البريد الإلكتروني غير صحيح.'
+            : code.includes('user-not-found')
+            ? 'هذا الحساب غير مسجل في Firebase Authentication بعد.'
+            : 'تعذر تسجيل الدخول: ' + (err?.message || 'تحقق من الاتصال وإعدادات Firebase.');
+          authErrBox.classList.remove('hidden');
+        })
+        .finally(() => {
+          btnAuthSubmit.disabled = false;
+          btnAuthSubmit.textContent = 'دخول والمزامنة المباشرة';
+        });
+    });
+
+    document.getElementById('btnOfflineContinue').addEventListener('click', () => {
+      offlineBypass = true;
+      authOverlay.classList.add('hidden');
+      btnSignOut.classList.add('hidden');
+      setSyncUI('local', state.lang === 'ar' ? 'وضع محلي (بدون مزامنة)' : 'Local Mode');
+      showToast('تم الدخول بالوضع المحلي — الحفظ داخل هذا المتصفح فقط');
+    });
+
+    btnSignOut.addEventListener('click', () => {
+      if (fbAuth) fbAuth.signOut();
+      stopLiveListener();
+      offlineBypass = false;
+      authOverlay.classList.remove('hidden');
+      btnSignOut.classList.add('hidden');
+      setSyncUI('local', state.lang === 'ar' ? 'محفوظ محلياً' : 'Local Mode');
+    });
+
     // Boot
     initEvents();
     syncScoringTimerUI();
     syncDebateTimerUI();
     switchTab(state.activeTab || 'scoring');
+
+    const fbReady = initFirebase();
+    if (fbReady && fbAuth) {
+      fbAuth.onAuthStateChanged(user => {
+        if (user) {
+          authOverlay.classList.add('hidden');
+          btnSignOut.classList.remove('hidden');
+          startLiveListener();
+        } else if (!offlineBypass) {
+          stopLiveListener();
+          authOverlay.classList.remove('hidden');
+          btnSignOut.classList.add('hidden');
+        }
+      });
+    }
   </script>
 </body>
 </html>
